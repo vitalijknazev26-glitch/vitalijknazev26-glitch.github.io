@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LensInvoice — Invoice & Estimate Generator for Photographers</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #f3f2ef;
+      color: #1c1917;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 9999px; }
+
+    /* Live A4 Paper Sheet */
+    .a4-sheet {
+      width: 100%;
+      max-width: 794px;
+      min-height: 1060px;
+      background: #ffffff;
+      box-shadow: 0 20px 50px -12px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(28, 25, 23, 0.06);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+
+    /* =====================================================================
+       TEMPLATE 1: Fine Art Serif (Editorial)
+       Warm ivory paper, serif headings, double border frame, bronze accents
+       ===================================================================== */
+    .a4-sheet.template-editorial {
+      background-color: #FAF7F2 !important;
+      color: #292524 !important;
+      border: 6px double #D6C7B2 !important;
+    }
+    .a4-sheet.template-editorial .doc-heading {
+      font-family: 'Playfair Display', Georgia, serif !important;
+      letter-spacing: -0.02em !important;
+      font-weight: 700 !important;
+      color: #292524 !important;
+    }
+    .a4-sheet.template-editorial .doc-header-area {
+      border-bottom: 3px double #C8B69E !important;
+    }
+    .a4-sheet.template-editorial .doc-table-head {
+      border-top: 1px solid #C8B69E !important;
+      border-bottom: 2px solid #8C6D46 !important;
+      color: #8C6D46 !important;
+    }
+    .a4-sheet.template-editorial .doc-accent-badge {
+      background-color: #8C6D46 !important;
+      color: #FAF7F2 !important;
+    }
+    .a4-sheet.template-editorial .doc-accent-text {
+      color: #8C6D46 !important;
+    }
+
+    /* =====================================================================
+       TEMPLATE 2: Minimalist Studio (Swiss Classic)
+       Pure white, crisp sans-serif grid, thin dark borders, monochrome
+       ===================================================================== */
+    .a4-sheet.template-classic {
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+      border: 1px solid #1E293B !important;
+    }
+    .a4-sheet.template-classic .doc-heading {
+      font-family: 'Inter', system-ui, sans-serif !important;
+      letter-spacing: 0.16em !important;
+      text-transform: uppercase !important;
+      font-weight: 700 !important;
+      color: #0F172A !important;
+    }
+    .a4-sheet.template-classic .doc-header-area {
+      border-bottom: 2px solid #0F172A !important;
+    }
+    .a4-sheet.template-classic .doc-meta-band {
+      background-color: #F8FAFC !important;
+      border-bottom: 1px solid #CBD5E1 !important;
+    }
+    .a4-sheet.template-classic .doc-table-head {
+      border-top: 1px solid #0F172A !important;
+      border-bottom: 2px solid #0F172A !important;
+      color: #0F172A !important;
+    }
+    .a4-sheet.template-classic .doc-accent-badge {
+      background-color: #F1F5F9 !important;
+      color: #0F172A !important;
+      border: 1.5px solid #0F172A !important;
+    }
+
+    /* =====================================================================
+       TEMPLATE 3: Bold Editorial (Dark Header)
+       High-contrast charcoal header banner, bold uppercase, sharp layout
+       ===================================================================== */
+    .a4-sheet.template-dark {
+      background-color: #FFFFFF !important;
+      color: #111827 !important;
+      border: 1px solid #E5E7EB !important;
+    }
+    .a4-sheet.template-dark .doc-header-band {
+      background-color: #111827 !important;
+      color: #F9FAFB !important;
+      border-bottom: 5px solid #D97706 !important;
+    }
+    .a4-sheet.template-dark .doc-header-muted {
+      color: #9CA3AF !important;
+    }
+    .a4-sheet.template-dark .doc-heading {
+      font-family: 'Inter', system-ui, sans-serif !important;
+      letter-spacing: 0.04em !important;
+      text-transform: uppercase !important;
+      font-weight: 800 !important;
+      color: #FFFFFF !important;
+    }
+    .a4-sheet.template-dark .doc-table-head {
+      background-color: #F3F4F6 !important;
+      border-bottom: 2px solid #111827 !important;
+      color: #111827 !important;
+    }
+    .a4-sheet.template-dark .doc-accent-badge {
+      background-color: #111827 !important;
+      color: #FBBF24 !important;
+    }
+
+    /* =====================================================================
+       TEMPLATE 4: Magazine Split (Sage-Olive & Warm Stone Editorial)
+       ===================================================================== */
+    .a4-sheet.template-split {
+      background-color: #F8F7F4 !important;
+      color: #2C302E !important;
+      border: 1px solid #D5D2C9 !important;
+      border-left: 10px solid #6B7B6B !important;
+    }
+    .a4-sheet.template-split .doc-header-area {
+      background-color: #EEF0EC !important;
+      border-bottom: 2px solid #6B7B6B !important;
+    }
+    .a4-sheet.template-split .doc-heading {
+      font-family: 'Playfair Display', Georgia, serif !important;
+      letter-spacing: 0.02em !important;
+      font-weight: 600 !important;
+      color: #3F4B3F !important;
+    }
+    .a4-sheet.template-split .doc-meta-band {
+      background-color: #F2F1EC !important;
+      border-bottom: 1px solid #D5D2C9 !important;
+    }
+    .a4-sheet.template-split .doc-table-head {
+      border-top: 1px solid #6B7B6B !important;
+      border-bottom: 2px solid #6B7B6B !important;
+      color: #4A574A !important;
+    }
+    .a4-sheet.template-split .doc-accent-badge {
+      background-color: #4A574A !important;
+      color: #F8F7F4 !important;
+    }
+    .a4-sheet.template-split .doc-accent-text {
+      color: #5C6B5C !important;
+    }
+
+    /* =====================================================================
+       TEMPLATE 5: Warm Film (Analog Cream Paper, Terracotta, Monospace)
+       ===================================================================== */
+    .a4-sheet.template-film {
+      background-color: #FBF6EC !important;
+      color: #3A2F2A !important;
+      border: 4px double #B85D3B !important;
+    }
+    .a4-sheet.template-film .doc-header-area {
+      border-bottom: 1px solid #D9B8A6 !important;
+    }
+    .a4-sheet.template-film .doc-heading {
+      font-family: 'Playfair Display', Georgia, serif !important;
+      font-style: italic !important;
+      font-weight: 700 !important;
+      color: #B85D3B !important;
+    }
+    .a4-sheet.template-film .doc-meta-band {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+      border-bottom: 1px dashed #D9B8A6 !important;
+    }
+    .a4-sheet.template-film .doc-table-head {
+      border-top: 1px solid #B85D3B !important;
+      border-bottom: 1px solid #B85D3B !important;
+      color: #B85D3B !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    }
+    .a4-sheet.template-film .doc-accent-badge {
+      background-color: #B85D3B !important;
+      color: #FBF6EC !important;
+    }
+    .a4-sheet.template-film .doc-accent-text {
+      color: #B85D3B !important;
+    }
+
+    /* Style Card Active State */
+    .tpl-card {
+      border: 1.5px solid #E7E5E4;
+      background-color: #FFFFFF;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tpl-card:hover {
+      border-color: #A8A29E;
+    }
+    .tpl-card.is-active {
+      border-color: #1C1917;
+      background-color: #FAFAF9;
+      box-shadow: 0 0 0 1px #1C1917;
+    }
+    .tpl-radio-ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2px solid #D6D3D1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease;
+    }
+    .tpl-card.is-active .tpl-radio-ring {
+      border-color: #1C1917;
+    }
+    .tpl-radio-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background-color: transparent;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+      transform: scale(0.5);
+    }
+    .tpl-card.is-active .tpl-radio-dot {
+      background-color: #1C1917;
+      transform: scale(1);
+    }
+
+    /* Print / Vector PDF Optimization */
+    @media print {
+      @page { size: A4; margin: 0; }
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #landingView {
+        display: none !important;
+      }
+      #editorView {
+        display: block !important;
+      }
+      #previewPanel {
+        display: flex !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+      }
+      .a4-sheet {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- =======================================================================
+       TOP NAVIGATION BAR (Shared across Landing Page & Editor)
+       ======================================================================= -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 sm:px-5 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+    <!-- Brand Logo (clicks back to Landing Page) -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-8 h-8 rounded-lg bg-stone-900 text-white flex items-center justify-center shadow-sm group-hover:bg-stone-800 transition shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="text-sm font-bold tracking-tight text-stone-900 leading-none">LensInvoice</div>
+          <div class="text-[11px] text-stone-500 mt-0.5 truncate" data-i18n="appSubtitle"></div>
+        </div>
+      </button>
+
+      <button type="button" id="backHomeBtn" class="hidden ml-1 px-2.5 py-1 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg border border-stone-200 transition whitespace-nowrap" data-i18n="btnBackHome"></button>
+    </div>
+
+    <!-- Center: Language Selector + Independent Region/Tax Selector -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex items-center gap-1.5" id="langSelectorGroup">
+        <span class="text-[11px] font-semibold text-stone-500 uppercase tracking-wide whitespace-nowrap" data-i18n="lblLangSelector"></span>
+        <div class="inline-flex rounded-lg bg-stone-100 p-0.5 border border-stone-200" role="group" aria-label="Language">
+          <button type="button" data-lang="en" class="lang-btn px-2 py-1 text-xs font-semibold rounded-md transition">EN</button>
+          <button type="button" data-lang="de" class="lang-btn px-2 py-1 text-xs font-semibold rounded-md transition">DE</button>
+          <button type="button" data-lang="ru" class="lang-btn px-2 py-1 text-xs font-semibold rounded-md transition">RU</button>
+          <button type="button" data-lang="ua" class="lang-btn px-2 py-1 text-xs font-semibold rounded-md transition">UA</button>
+        </div>
+      </div>
+
+      <span class="hidden sm:block h-5 w-px bg-stone-200" aria-hidden="true"></span>
+
+      <div class="flex items-center gap-1.5" id="regionSelectorGroup">
+        <label for="regionSelect" class="text-[11px] font-semibold text-stone-500 uppercase tracking-wide whitespace-nowrap" data-i18n="lblRegionSelector"></label>
+        <select id="regionSelect" class="px-2.5 py-1 text-xs font-semibold bg-stone-100 hover:bg-stone-200/70 text-stone-800 rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-stone-900/10 cursor-pointer transition">
+          <option value="DE">🇩🇪 DE</option>
+          <option value="UA">🇺🇦 UA</option>
+          <option value="US">🇺🇸 US</option>
+          <option value="GB">🇬🇧 UK</option>
+          <option value="INT">🌍 INT/EU</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2">
+      <!-- Landing CTA in Header -->
+      <button type="button" id="headerStartBtn" class="px-3.5 py-1.5 text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-white rounded-lg shadow-sm transition whitespace-nowrap" data-i18n="btnCreateInvoice"></button>
+
+      <!-- Editor-only Actions -->
+      <div id="editorHeaderActions" class="hidden flex items-center gap-2">
+        <div class="flex lg:hidden rounded-lg bg-stone-100 p-0.5 border border-stone-200">
+          <button type="button" id="mobileEditBtn" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-sm transition" data-i18n="tabEdit"></button>
+          <button type="button" id="mobilePreviewBtn" class="px-2.5 py-1 text-xs font-semibold rounded-md text-stone-600 transition" data-i18n="tabPreview"></button>
+        </div>
+        <button type="button" id="resetBtn" class="hidden sm:inline-flex px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg border border-transparent hover:border-stone-200 transition whitespace-nowrap" data-i18n="btnReset"></button>
+        <button type="button" id="printBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-white rounded-lg shadow-sm transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span data-i18n="btnDownload"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       VIEW 1: LANDING PAGE / BUSINESS CARD (ВИЗИТКА)
+       ======================================================================= -->
+  <section id="landingView" class="flex-1 bg-[#FAF8F5] text-stone-900">
+    <!-- Hero Section -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-stone-200 shadow-xs text-[11px] font-semibold uppercase tracking-widest text-stone-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+            <span data-i18n="heroBadge"></span>
+          </div>
+
+          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-stone-900 leading-[1.08]" data-i18n="heroTitle"></h1>
+
+          <p class="text-base sm:text-lg text-stone-600 max-w-xl leading-relaxed" data-i18n="heroSubtitle"></p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" id="heroStartBtn" class="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold bg-stone-900 hover:bg-stone-800 text-white rounded-xl shadow-md hover:shadow-lg transition">
+              <span data-i18n="btnCreateInvoice"></span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+            <span class="text-xs text-stone-500 font-medium px-2" data-i18n="heroNoSignup"></span>
+          </div>
+        </div>
+
+        <!-- Right Visual Mockup Card -->
+        <div class="lg:col-span-5">
+          <div class="relative mx-auto max-w-sm">
+            <div class="absolute -inset-3 rounded-2xl bg-gradient-to-tr from-stone-200/80 via-amber-100/50 to-stone-100 blur-lg opacity-80"></div>
+            <div class="relative bg-white rounded-xl border border-stone-200 shadow-xl overflow-hidden">
+              <div class="bg-[#111827] px-6 py-5 flex items-center justify-between border-b-4 border-amber-500">
+                <div>
+                  <div class="text-[10px] uppercase tracking-widest text-stone-400">Nordic Light Studio</div>
+                  <div class="text-lg font-extrabold tracking-wider text-white uppercase mt-0.5" data-i18n="typeInvoice"></div>
+                </div>
+                <div class="text-xs font-mono text-amber-400">#INV-2026-042</div>
+              </div>
+              <div class="p-6 space-y-4">
+                <div class="flex justify-between text-xs border-b border-stone-100 pb-3">
+                  <div>
+                    <div class="text-[10px] uppercase tracking-wider text-stone-400" data-i18n="docBilledTo"></div>
+                    <div class="font-semibold text-stone-800 mt-0.5">Atelier Verve</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[10px] uppercase tracking-wider text-stone-400" data-i18n="docLicense"></div>
+                    <div class="font-semibold text-stone-800 mt-0.5" data-i18n="licCommercial"></div>
+                  </div>
+                </div>
+                <div class="space-y-2 text-xs text-stone-600">
+                  <div class="flex justify-between"><span data-i18n="mockLine1"></span><span class="font-medium text-stone-900 tabular-nums">€540.00</span></div>
+                  <div class="flex justify-between"><span data-i18n="mockLine2"></span><span class="font-medium text-stone-900 tabular-nums">€360.00</span></div>
+                  <div class="flex justify-between"><span data-i18n="mockLine3"></span><span class="font-medium text-stone-900 tabular-nums">€120.00</span></div>
+                </div>
+                <div class="pt-3 border-t border-stone-200 flex items-center justify-between bg-stone-50 -mx-6 -mb-6 px-6 py-4">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500" data-i18n="docBalanceDue"></span>
+                  <span class="text-lg font-bold text-stone-900 tabular-nums">€1,020.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature Highlights Grid -->
+      <div class="mt-16 sm:mt-24 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-2">
+          <div class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3" /></svg>
+          </div>
+          <h3 class="text-sm font-bold text-stone-900" data-i18n="feat1Title"></h3>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="feat1Desc"></p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-2">
+          <div class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
+          </div>
+          <h3 class="text-sm font-bold text-stone-900" data-i18n="feat2Title"></h3>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="feat2Desc"></p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-2">
+          <div class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197" /></svg>
+          </div>
+          <h3 class="text-sm font-bold text-stone-900" data-i18n="feat3Title"></h3>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="feat3Desc"></p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-2">
+          <div class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+          </div>
+          <h3 class="text-sm font-bold text-stone-900" data-i18n="feat4Title"></h3>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="feat4Desc"></p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="mt-16 pt-8 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+        <div>© 2026 LensInvoice</div>
+        <div data-i18n="footerNote"></div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       VIEW 2: EDITOR & LIVE A4 PREVIEW
+       ======================================================================= -->
+  <main id="editorView" class="hidden flex-1 flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT PANEL: Editor Controls -->
+    <aside id="editorPanel" class="no-print w-full lg:w-[440px] xl:w-[480px] shrink-0 bg-white border-r border-stone-200 flex flex-col lg:h-[calc(100vh-57px)] overflow-hidden">
+      <!-- Section Quick Tabs -->
+      <div class="flex items-center gap-1 overflow-x-auto px-4 py-2.5 border-b border-stone-200 bg-stone-50/70 custom-scrollbar">
+        <button type="button" data-section="studio" class="sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition" data-i18n="secStudio"></button>
+        <button type="button" data-section="client" class="sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition" data-i18n="secClient"></button>
+        <button type="button" data-section="shoot" class="sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition" data-i18n="secShoot"></button>
+        <button type="button" data-section="items" class="sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition" data-i18n="secItems"></button>
+        <button type="button" data-section="tax" class="sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition" data-i18n="secTax"></button>
+        <button type="button" data-section="style" class="sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition" data-i18n="secStyle"></button>
+      </div>
+
+      <!-- Scrollable Editor Forms -->
+      <div class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 space-y-6 custom-scrollbar">
+
+        <!-- SECTION: Studio Details -->
+        <section id="panel-studio" class="editor-section space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400" data-i18n="headingStudio"></h2>
+            <span id="regionBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200 shrink-0"></span>
+          </div>
+
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200 border-dashed">
+            <div id="logoPreviewThumb" class="w-12 h-12 rounded-lg bg-white border border-stone-200 flex items-center justify-center overflow-hidden shrink-0 text-stone-400"></div>
+            <div class="flex-1 min-w-0">
+              <label for="logoUpload" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-stone-300 rounded-lg shadow-xs hover:bg-stone-50 cursor-pointer transition">
+                <span data-i18n="lblUploadLogo"></span>
+              </label>
+              <button type="button" id="removeLogoBtn" class="hidden ml-2 text-xs text-rose-600 hover:underline" data-i18n="lblRemove"></button>
+              <input id="logoUpload" type="file" accept="image/*" class="hidden" />
+              <p class="text-[11px] text-stone-500 mt-1" data-i18n="hintLogo"></p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblStudioName"></label>
+              <input type="text" data-bind="studioName" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-900 transition" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblEmail"></label>
+                <input type="email" data-bind="studioEmail" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblPhone"></label>
+                <input type="text" data-bind="studioPhone" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblAddress"></label>
+              <textarea rows="2" data-bind="studioAddress" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition"></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label id="lblTaxIdPrimary" class="block text-xs font-medium text-stone-700 mb-1"></label>
+                <input type="text" data-bind="taxIdPrimary" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+              </div>
+              <div>
+                <label id="lblTaxIdSecondary" class="block text-xs font-medium text-stone-700 mb-1"></label>
+                <input type="text" data-bind="taxIdSecondary" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: Client Details -->
+        <section id="panel-client" class="editor-section hidden space-y-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400" data-i18n="headingClient"></h2>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblClientName"></label>
+              <input type="text" data-bind="clientName" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblCompany"></label>
+              <input type="text" data-bind="clientCompany" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblEmail"></label>
+              <input type="email" data-bind="clientEmail" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblAddress"></label>
+              <textarea rows="2" data-bind="clientAddress" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: Shoot & License Details -->
+        <section id="panel-shoot" class="editor-section hidden space-y-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400" data-i18n="headingShoot"></h2>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblDocType"></label>
+                <select data-bind="docType" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900 transition">
+                  <option value="invoice" data-i18n="typeInvoice"></option>
+                  <option value="estimate" data-i18n="typeEstimate"></option>
+                  <option value="quote" data-i18n="typeQuote"></option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblDocNumber"></label>
+                <input type="text" data-bind="docNumber" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblIssueDate"></label>
+                <input type="date" data-bind="issueDate" class="w-full px-2 py-2 text-xs rounded-lg border border-stone-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblDueDate"></label>
+                <input type="date" data-bind="dueDate" class="w-full px-2 py-2 text-xs rounded-lg border border-stone-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblShootDate"></label>
+                <input type="date" data-bind="shootDate" class="w-full px-2 py-2 text-xs rounded-lg border border-stone-300" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblLicense"></label>
+              <select data-bind="licenseType" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900 transition">
+                <option value="personal" data-i18n="licPersonal"></option>
+                <option value="web" data-i18n="licWeb"></option>
+                <option value="commercial" data-i18n="licCommercial"></option>
+                <option value="buyout" data-i18n="licBuyout"></option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: Line Items -->
+        <section id="panel-items" class="editor-section hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400" data-i18n="headingItems"></h2>
+            <button type="button" id="addItemBtn" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-stone-900 text-white rounded-md hover:bg-stone-800 transition">
+              <span>+</span> <span data-i18n="btnAddItem"></span>
+            </button>
+          </div>
+          <div id="itemsEditorList" class="space-y-3"></div>
+        </section>
+
+        <!-- SECTION: Region Tax, Currency, Payment Method & Deposit -->
+        <section id="panel-tax" class="editor-section hidden space-y-5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400" data-i18n="headingTax"></h2>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1.5" data-i18n="lblCurrency"></label>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" data-currency="EUR" class="curr-btn py-2 text-xs font-semibold rounded-lg border transition">€ EUR</button>
+              <button type="button" data-currency="UAH" class="curr-btn py-2 text-xs font-semibold rounded-lg border transition">₴ UAH</button>
+              <button type="button" data-currency="USD" class="curr-btn py-2 text-xs font-semibold rounded-lg border transition">$ USD</button>
+              <button type="button" data-currency="GBP" class="curr-btn py-2 text-xs font-semibold rounded-lg border transition">£ GBP</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-medium text-stone-700" data-i18n="lblBusinessTaxType"></label>
+            <select id="businessTaxSelect" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900 transition"></select>
+
+            <div id="taxRateWrap" class="hidden pt-1 flex items-center gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1" data-i18n="lblTaxRate"></label>
+                <input type="number" step="0.5" min="0" max="100" data-bind="taxRate" class="w-28 px-3 py-1.5 text-sm rounded-lg border border-stone-300" />
+              </div>
+            </div>
+            <p id="legalNotePreview" class="hidden text-[11px] text-stone-600 bg-stone-50 border border-stone-200 rounded-lg p-2.5 leading-relaxed"></p>
+          </div>
+
+          <div class="space-y-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+            <div>
+              <label class="block text-xs font-semibold text-stone-800 mb-1.5" data-i18n="lblPaymentMethod"></label>
+              <select id="paymentMethodSelect" class="w-full px-3 py-2 text-xs font-medium rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900"></select>
+            </div>
+            <div id="dynamicPaymentFields" class="space-y-2.5"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <span class="text-xs font-semibold text-stone-800" data-i18n="lblDepositToggle"></span>
+              <input type="checkbox" id="depositEnabled" class="w-4 h-4 rounded accent-stone-900 shrink-0" />
+            </label>
+            <div id="depositControls" class="hidden grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-stone-600 mb-1" data-i18n="lblDepositType"></label>
+                <select data-bind="depositType" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-300 bg-white">
+                  <option value="percent" data-i18n="depPercent"></option>
+                  <option value="fixed" data-i18n="depFixed"></option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-stone-600 mb-1" data-i18n="lblDepositValue"></label>
+                <input type="number" step="1" min="0" data-bind="depositValue" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-300 bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1" data-i18n="lblNotes"></label>
+            <textarea rows="2" data-bind="notes" class="w-full px-3 py-2 text-xs rounded-lg border border-stone-300 focus:outline-none focus:border-stone-900 transition"></textarea>
+          </div>
+        </section>
+
+        <!-- SECTION: Style & Freemium Tier (Fixed Radio Dots & No Clipping) -->
+        <section id="panel-style" class="editor-section hidden space-y-5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400" data-i18n="headingStyle"></h2>
+
+          <div class="space-y-2.5">
+            <label class="block text-xs font-medium text-stone-700" data-i18n="lblTemplatePreset"></label>
+
+            <div id="templateCardsGroup" class="grid grid-cols-1 gap-2.5 w-full">
+              <!-- Card 1: Editorial -->
+              <button type="button" data-template="editorial" class="tpl-card w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer box-border">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-stone-900" data-i18n="tplEditorial"></div>
+                  <div class="text-[11px] text-stone-500 mt-0.5 leading-snug" data-i18n="tplEditorialDesc"></div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-5 h-5 rounded-full border border-[#C8B69E] bg-[#FAF7F2]"></span>
+                  <span class="tpl-radio-ring"><span class="tpl-radio-dot"></span></span>
+                </div>
+              </button>
+
+              <!-- Card 2: Classic / Minimalist -->
+              <button type="button" data-template="classic" class="tpl-card w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer box-border">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-stone-900" data-i18n="tplClassic"></div>
+                  <div class="text-[11px] text-stone-500 mt-0.5 leading-snug" data-i18n="tplClassicDesc"></div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-5 h-5 rounded-full border border-slate-400 bg-white"></span>
+                  <span class="tpl-radio-ring"><span class="tpl-radio-dot"></span></span>
+                </div>
+              </button>
+
+              <!-- Card 3: Bold Editorial / Dark -->
+              <button type="button" data-template="dark" class="tpl-card w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer box-border">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-stone-900" data-i18n="tplDark"></div>
+                  <div class="text-[11px] text-stone-500 mt-0.5 leading-snug" data-i18n="tplDarkDesc"></div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-5 h-5 rounded-full border border-stone-900 bg-[#111827]"></span>
+                  <span class="tpl-radio-ring"><span class="tpl-radio-dot"></span></span>
+                </div>
+              </button>
+
+              <!-- Card 4: Magazine Split -->
+              <button type="button" data-template="split" class="tpl-card w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer box-border">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-stone-900" data-i18n="tplSplit"></div>
+                  <div class="text-[11px] text-stone-500 mt-0.5 leading-snug" data-i18n="tplSplitDesc"></div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-5 h-5 rounded-full border border-[#4A574A] bg-[#6B7B6B]"></span>
+                  <span class="tpl-radio-ring"><span class="tpl-radio-dot"></span></span>
+                </div>
+              </button>
+
+              <!-- Card 5: Warm Film -->
+              <button type="button" data-template="film" class="tpl-card w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl text-left cursor-pointer box-border">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-stone-900" data-i18n="tplFilm"></div>
+                  <div class="text-[11px] text-stone-500 mt-0.5 leading-snug" data-i18n="tplFilmDesc"></div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="w-5 h-5 rounded-full border border-[#B85D3B] bg-[#FBF6EC]"></span>
+                  <span class="tpl-radio-ring"><span class="tpl-radio-dot"></span></span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 w-full box-border">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-stone-900" data-i18n="lblProToggle"></div>
+                <div class="text-[11px] text-stone-600 mt-0.5 leading-snug" data-i18n="hintPro"></div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="proModeToggle" class="sr-only peer" />
+                <div class="w-10 h-5 bg-stone-300 rounded-full peer peer-checked:bg-stone-900 transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Auto-save status bar -->
+      <div class="px-4 sm:px-5 py-2.5 border-t border-stone-200 bg-stone-50 text-[11px] text-stone-500 flex items-center justify-between gap-2">
+        <span id="saveStatus" class="truncate" data-i18n="statusSaved"></span>
+        <span class="font-medium text-stone-700 shrink-0">A4 · 210 × 297 mm</span>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: Live A4 Preview -->
+    <section id="previewPanel" class="hidden lg:flex flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 justify-center items-start custom-scrollbar lg:h-[calc(100vh-57px)]">
+      <div id="a4Preview" class="a4-sheet template-editorial rounded-sm overflow-hidden flex flex-col justify-between"></div>
+    </section>
+
+  </main>
+
+  <!-- =======================================================================
+       PRO UPGRADE / PURCHASE POPUP MODAL
+       ======================================================================= -->
+  <div id="proModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <!-- Backdrop -->
+    <div id="proModalBackdrop" class="absolute inset-0 bg-stone-950/60 backdrop-blur-sm"></div>
+
+    <!-- Modal Card -->
+    <div class="relative w-full max-w-md bg-white rounded-2xl border border-stone-200 shadow-2xl overflow-hidden animate-fadeIn">
+      <!-- Close X -->
+      <button type="button" id="proModalCloseBtn" aria-label="Close" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-900 hover:bg-stone-100 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Header -->
+      <div class="px-6 pt-6 pb-4 bg-gradient-to-b from-amber-50/80 to-white border-b border-stone-100">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wider mb-2.5">
+          <span>★</span> <span>PRO</span>
+        </div>
+        <h3 id="proModalTitle" class="text-xl font-bold text-stone-900 tracking-tight" data-i18n="proModalTitle"></h3>
+        <p class="text-xs text-stone-600 mt-1 leading-relaxed" data-i18n="proModalSubtitle"></p>
+      </div>
+
+      <!-- Body -->
+      <div class="px-6 py-5 space-y-5">
+        <!-- Feature Checklist -->
+        <ul class="space-y-2.5 text-xs text-stone-700">
+          <li class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+            <span data-i18n="proFeat1"></span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+            <span data-i18n="proFeat2"></span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+            <span data-i18n="proFeat3"></span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+            <span data-i18n="proFeat4"></span>
+          </li>
+        </ul>
+
+        <!-- Pricing Cards -->
+        <div id="proPlanCards" class="grid grid-cols-2 gap-3">
+          <button type="button" data-plan="monthly" class="pro-plan-card relative p-3.5 rounded-xl border-2 border-stone-200 hover:border-stone-400 bg-white text-left transition cursor-pointer">
+            <div class="text-xs font-semibold text-stone-600" data-i18n="proPlanMonthly"></div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span class="text-xl font-extrabold text-stone-900">€4.99</span>
+              <span class="text-[11px] text-stone-500" data-i18n="proPerMonth"></span>
+            </div>
+          </button>
+
+          <button type="button" data-plan="lifetime" class="pro-plan-card relative p-3.5 rounded-xl border-2 border-stone-900 bg-stone-50 text-left transition cursor-pointer">
+            <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-bold uppercase tracking-wider shadow-xs" data-i18n="proBestValue"></span>
+            <div class="text-xs font-semibold text-stone-900" data-i18n="proPlanLifetime"></div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span class="text-xl font-extrabold text-stone-900">€19</span>
+              <span class="text-[11px] text-stone-500" data-i18n="proOneTime"></span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Actions -->
+        <div class="space-y-2.5 pt-1">
+          <button type="button" id="proUpgradeConfirmBtn" class="w-full py-3 text-sm font-bold bg-stone-900 hover:bg-stone-800 text-white rounded-xl shadow-md transition" data-i18n="proUpgradeBtn"></button>
+          <button type="button" id="proCancelBtn" class="w-full py-2 text-xs font-semibold text-stone-500 hover:text-stone-900 transition" data-i18n="proContinueFree"></button>
+        </div>
+
+        <!-- Demo Disclaimer -->
+        <p class="text-[10px] text-center text-stone-400 leading-snug" data-i18n="proDemoNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STRICT 100% SEPARATED TRANSLATIONS (EN / DE / RU / UA)
+    // =========================================================================
+    const I18N = {
+      en: {
+        appSubtitle: 'Photography & Video Studio Billing',
+        lblLangSelector: 'Language:',
+        lblRegionSelector: 'Region / Tax:',
+        btnBackHome: '← Home',
+        btnCreateInvoice: 'Create Invoice',
+        heroBadge: 'Built for Freelance Photographers & Videographers',
+        heroTitle: 'Editorial-grade invoices & estimates in seconds.',
+        heroSubtitle: 'Create clean A4 photography invoices with usage-rights licenses, deposit tracking, and built-in tax presets for Germany, Ukraine, the US, and the UK — right in your browser.',
+        heroNoSignup: 'No account required · 100% local',
+        mockLine1: 'Editorial Portrait Session (3 hrs)',
+        mockLine2: 'Color Grading & Retouching (20 imgs)',
+        mockLine3: 'Online Gallery & Delivery',
+        feat1Title: 'Multi-Region Tax Presets',
+        feat1Desc: 'German Kleinunternehmer (§19 UStG), Ukrainian FOP groups, US LLC/W-9, and UK Sole Trader/VAT presets built in.',
+        feat2Title: 'Instant A4 PDF Export',
+        feat2Desc: 'Vector-crisp print layouts with preserved template colors, backgrounds, and clean typography.',
+        feat3Title: '5 Editorial Templates',
+        feat3Desc: 'Switch instantaneously between Fine Art Serif, Minimalist Studio, Bold Editorial, Magazine Split, and Warm Film.',
+        feat4Title: 'Zero Server & Auto-Save',
+        feat4Desc: 'All studio and client data stays privately inside your browser with automatic local saving.',
+        footerNote: 'Informational billing tool · Not tax or legal advice',
+        tabEdit: 'Edit', tabPreview: 'Preview', btnReset: 'Reset Sample', btnDownload: 'Download / Print PDF',
+        secStudio: 'Studio', secClient: 'Client', secShoot: 'Shoot & License', secItems: 'Items', secTax: 'Tax & Payment', secStyle: 'Style',
+        headingStudio: 'Photographer / Studio Details', headingClient: 'Client Details', headingShoot: 'Shoot & License Details',
+        headingItems: 'Services & Line Items', headingTax: 'Currency, Tax & Payment Method', headingStyle: 'Template Style & Tier',
+        lblUploadLogo: 'Upload Logo', lblRemove: 'Remove', hintLogo: 'PNG, JPG or SVG. Stored locally in your browser.',
+        lblStudioName: 'Studio / Photographer Name', lblEmail: 'Email', lblPhone: 'Phone', lblAddress: 'Address',
+        lblClientName: 'Client Name', lblCompany: 'Company / Brand (optional)',
+        lblDocType: 'Document Type', lblDocNumber: 'Document Number', lblIssueDate: 'Issue Date', lblDueDate: 'Due Date', lblShootDate: 'Shoot Date',
+        lblLicense: 'Usage Rights / License',
+        typeInvoice: 'Invoice', typeEstimate: 'Estimate', typeQuote: 'Quote',
+        licPersonal: 'Personal Use Only', licWeb: 'Web & Social Media', licCommercial: 'Commercial / Print Rights', licBuyout: 'Full Exclusive Buyout',
+        btnAddItem: 'Add Row', lblCurrency: 'Currency', lblBusinessTaxType: 'Business / Tax Status', lblTaxRate: 'Tax / VAT Rate (%)',
+        lblPaymentMethod: 'Payment Method', lblDepositToggle: 'Deposit / Retainer Paid', lblDepositType: 'Type',
+        depPercent: 'Percentage (%)', depFixed: 'Fixed Amount', lblDepositValue: 'Amount', lblNotes: 'Notes & Terms',
+        lblTemplatePreset: 'A4 Visual Preset',
+        tplEditorial: 'Fine Art Serif', tplEditorialDesc: 'Warm ivory paper, serif headings, bronze accents',
+        tplClassic: 'Minimalist Studio', tplClassicDesc: 'Crisp pure white, Swiss monochrome grid',
+        tplDark: 'Bold Editorial', tplDarkDesc: 'Dark charcoal header, amber accent total',
+        tplSplit: 'Magazine Split', tplSplitDesc: 'Sage-olive sidebar accent & calm editorial layout',
+        tplFilm: 'Warm Film', tplFilmDesc: 'Analog cream paper, terracotta & monospace meta',
+        lblProToggle: 'Pro Mode (No Watermark)', hintPro: 'Hides the free-tier footer branding on the PDF.',
+        proModalTitle: 'Unlock LensInvoice Pro',
+        proModalSubtitle: 'Remove branding and export client-ready photography invoices with zero compromises.',
+        proFeat1: 'Remove free-tier watermark from all PDFs',
+        proFeat2: 'Full access to all 5 editorial templates',
+        proFeat3: 'Priority clean A4 vector print export',
+        proFeat4: 'Local client & studio presets auto-save',
+        proPlanMonthly: 'Monthly', proPerMonth: '/ mo',
+        proPlanLifetime: 'Lifetime', proOneTime: 'one-time', proBestValue: 'Best Value',
+        proUpgradeBtn: 'Upgrade to Pro', proContinueFree: 'Continue Free',
+        proDemoNote: 'Demo checkout — no real card required. Unlocks Pro locally in this browser.',
+        statusSaved: 'Auto-saved locally',
+        docBilledTo: 'Billed To', docShootDate: 'Shoot Date', docIssueDate: 'Issue Date', docDueDate: 'Due Date',
+        docLicense: 'Usage License', docColDesc: 'Description', docColQty: 'Qty / Hrs', docColRate: 'Unit Price', docColTotal: 'Total',
+        docSubtotal: 'Subtotal', docTax: 'Tax / VAT', docTotal: 'Total', docDepositPaid: 'Deposit / Retainer Paid', docBalanceDue: 'Balance Due',
+        docPaymentInfo: 'Payment Details', docPaymentMethod: 'Method', docNotes: 'Notes & Terms',
+        watermark: 'Created with LensInvoice — Free Tier', itemPlaceholder: 'Service description...',
+        sampleNotes: 'Thank you for booking with us. Image rights transfer upon full payment of the remaining balance.',
+        sampleItems: [
+          { desc: 'Editorial Portrait Session (3 hrs)', qty: 3, price: 180 },
+          { desc: 'Color Grading & Retouching (20 images)', qty: 20, price: 18 },
+          { desc: 'Online Gallery & Digital Delivery', qty: 1, price: 120 },
+          { desc: 'Travel & Location Fee', qty: 1, price: 65 },
+        ],
+        regionNames: { DE: 'Germany', UA: 'Ukraine', US: 'United States', GB: 'United Kingdom', INT: 'International / EU' },
+      },
+      de: {
+        appSubtitle: 'Rechnungen für Fotografie & Film',
+        lblLangSelector: 'Sprache:',
+        lblRegionSelector: 'Region / Steuer:',
+        btnBackHome: '← Startseite',
+        btnCreateInvoice: 'Rechnung erstellen',
+        heroBadge: 'Für selbstständige Fotografen & Videografen',
+        heroTitle: 'Stilvolle Rechnungen & Angebote in Sekunden.',
+        heroSubtitle: 'Erstellen Sie saubere A4-Rechnungen mit Nutzungsrechten, Anzahlung und Steuer-Vorlagen für Deutschland, Ukraine, USA und UK — direkt im Browser.',
+        heroNoSignup: 'Ohne Registrierung · 100 % lokal',
+        mockLine1: 'Porträt-Shooting (3 Std.)',
+        mockLine2: 'Color Grading & Retusche (20 Bilder)',
+        mockLine3: 'Online-Galerie & Übergabe',
+        feat1Title: 'Regionale Steuer-Vorlagen',
+        feat1Desc: 'Kleinunternehmer (§ 19 UStG), Regelbesteuerung, ukrainische FOP-Gruppen, US LLC/W-9 & UK VAT.',
+        feat2Title: 'Sofortiger A4 PDF-Export',
+        feat2Desc: 'Gestochen scharfer Vektor-Druck mit erhaltenen Hintergrundfarben und Typografie.',
+        feat3Title: '5 Editorial-Designs',
+        feat3Desc: 'Wechseln Sie sofort zwischen Fine Art Serif, Minimalist Studio, Bold Editorial, Magazine Split und Warm Film.',
+        feat4Title: 'Kein Server & Auto-Save',
+        feat4Desc: 'Alle Daten bleiben sicher in Ihrem Browser und werden automatisch lokal gespeichert.',
+        footerNote: 'Rechnungstool · Keine Steuer- oder Rechtsberatung',
+        tabEdit: 'Bearbeiten', tabPreview: 'Vorschau', btnReset: 'Beispiel laden', btnDownload: 'PDF speichern / Drucken',
+        secStudio: 'Studio', secClient: 'Kunde', secShoot: 'Shooting & Lizenz', secItems: 'Leistungen', secTax: 'Steuer & Zahlung', secStyle: 'Design',
+        headingStudio: 'Fotograf / Studio-Daten', headingClient: 'Kundendaten', headingShoot: 'Shooting & Nutzungsrechte',
+        headingItems: 'Leistungspositionen', headingTax: 'Währung, Steuer & Zahlungsart', headingStyle: 'Vorlage & Tarif',
+        lblUploadLogo: 'Logo hochladen', lblRemove: 'Entfernen', hintLogo: 'PNG, JPG oder SVG. Lokal im Browser gespeichert.',
+        lblStudioName: 'Studio / Name des Fotografen', lblEmail: 'E-Mail', lblPhone: 'Telefon', lblAddress: 'Anschrift',
+        lblClientName: 'Kundenname', lblCompany: 'Firma / Marke (optional)',
+        lblDocType: 'Dokumententyp', lblDocNumber: 'Belegnummer', lblIssueDate: 'Rechnungsdatum', lblDueDate: 'Fällig am', lblShootDate: 'Shooting-Datum',
+        lblLicense: 'Nutzungsrechte / Lizenz',
+        typeInvoice: 'Rechnung', typeEstimate: 'Kostenvoranschlag', typeQuote: 'Angebot',
+        licPersonal: 'Nur private Nutzung', licWeb: 'Web & Social Media', licCommercial: 'Kommerzielle / Print-Rechte', licBuyout: 'Exklusives Full Buyout',
+        btnAddItem: 'Zeile hinzu', lblCurrency: 'Währung', lblBusinessTaxType: 'Unternehmensform / Steuerstatus', lblTaxRate: 'Steuersatz (%)',
+        lblPaymentMethod: 'Zahlungsmethode', lblDepositToggle: 'Anzahlung bereits bezahlt', lblDepositType: 'Art',
+        depPercent: 'Prozent (%)', depFixed: 'Fester Betrag', lblDepositValue: 'Betrag', lblNotes: 'Hinweise & Bedingungen',
+        lblTemplatePreset: 'A4 Design-Vorlage',
+        tplEditorial: 'Fine Art Serif', tplEditorialDesc: 'Elfenbein-Papier, Serif-Schrift, Bronze-Akzente',
+        tplClassic: 'Minimalist Studio', tplClassicDesc: 'Reines Weiß, klares Schweizer Raster',
+        tplDark: 'Bold Editorial', tplDarkDesc: 'Dunkle Kopfzeile, starker Kontrast',
+        tplSplit: 'Magazine Split', tplSplitDesc: 'Salbei-Oliv Akzentseite & ruhiges Editorial-Raster',
+        tplFilm: 'Warm Film', tplFilmDesc: 'Analoges Creme-Papier, Terrakotta & Monospace',
+        lblProToggle: 'Pro-Modus (Ohne Wasserzeichen)', hintPro: 'Blendet das Free-Tier-Branding im PDF aus.',
+        proModalTitle: 'LensInvoice Pro freischalten',
+        proModalSubtitle: 'Wasserzeichen entfernen und professionelle Fotografie-Rechnungen ohne Branding exportieren.',
+        proFeat1: 'Kein Wasserzeichen in exportierten PDFs',
+        proFeat2: 'Zugriff auf alle 5 Editorial-Vorlagen',
+        proFeat3: 'Sauberer A4-Vektordruck in Bestqualität',
+        proFeat4: 'Lokale Studio- & Kundenvorlagen',
+        proPlanMonthly: 'Monatlich', proPerMonth: '/ Mon.',
+        proPlanLifetime: 'Einmalig (Lifetime)', proOneTime: 'einmalig', proBestValue: 'Beste Wahl',
+        proUpgradeBtn: 'Auf Pro upgraden', proContinueFree: 'Kostenlos fortfahren',
+        proDemoNote: 'Demo-Checkout — keine echte Karte nötig. Schaltet Pro lokal im Browser frei.',
+        statusSaved: 'Lokal gespeichert',
+        docBilledTo: 'Rechnungsempfänger', docShootDate: 'Shooting-Datum', docIssueDate: 'Rechnungsdatum', docDueDate: 'Zahlungsziel',
+        docLicense: 'Nutzungslizenz', docColDesc: 'Beschreibung', docColQty: 'Menge / Std.', docColRate: 'Einzelpreis', docColTotal: 'Gesamt',
+        docSubtotal: 'Zwischensumme', docTax: 'MwSt.', docTotal: 'Gesamtbetrag', docDepositPaid: 'Anzahlung erhalten', docBalanceDue: 'Offener Restbetrag',
+        docPaymentInfo: 'Zahlungshinweise', docPaymentMethod: 'Zahlungsart', docNotes: 'Hinweise & Bedingungen',
+        watermark: 'Erstellt mit LensInvoice — Kostenlose Version', itemPlaceholder: 'Leistungsbeschreibung...',
+        sampleNotes: 'Vielen Dank für Ihr Vertrauen. Die Nutzungsrechte gehen erst nach vollständiger Bezahlung über.',
+        sampleItems: [
+          { desc: 'Porträt-Shooting (3 Std.)', qty: 3, price: 180 },
+          { desc: 'Color Grading & Retusche (20 Bilder)', qty: 20, price: 18 },
+          { desc: 'Online-Galerie & Dateiübergabe', qty: 1, price: 120 },
+          { desc: 'Anfahrt & Location-Pauschale', qty: 1, price: 65 },
+        ],
+        regionNames: { DE: 'Deutschland', UA: 'Ukraine', US: 'USA', GB: 'Großbritannien', INT: 'International / EU' },
+      },
+      ru: {
+        appSubtitle: 'Счета для фотографов и видеографов',
+        lblLangSelector: 'Язык:',
+        lblRegionSelector: 'Регион / Налоги:',
+        btnBackHome: '← Главная',
+        btnCreateInvoice: 'Создать счёт',
+        heroBadge: 'Для фриланс-фотографов и видеографов',
+        heroTitle: 'Эстетичные счета и сметы за пару кликов.',
+        heroSubtitle: 'Создавайте аккуратные PDF-счета формата A4 с лицензией на фото, учётом задатка и готовыми налоговыми режимами для Германии, Украины, США и Великобритании.',
+        heroNoSignup: 'Без регистрации · 100 % локально',
+        mockLine1: 'Портретная съёмка (3 ч)',
+        mockLine2: 'Цветокоррекция и ретушь (20 фото)',
+        mockLine3: 'Онлайн-галерея и передача',
+        feat1Title: 'Налоговые пресеты стран',
+        feat1Desc: 'Немецкий Kleinunternehmer (§19 UStG), украинский ФОП (2/3 группы), US LLC/W-9 и UK VAT.',
+        feat2Title: 'Мгновенный экспорт в PDF',
+        feat2Desc: 'Чёткая вёрстка A4 с сохранением всех цветов, плашек и шрифтов при печати.',
+        feat3Title: '5 визуальных стилей',
+        feat3Desc: 'Переключайтесь между Fine Art Serif, Minimalist Studio, Bold Editorial, Magazine Split и Warm Film.',
+        feat4Title: 'Без сервера и автосохранение',
+        feat4Desc: 'Данные студии и клиентов хранятся только в вашем браузере и сохраняются автоматически.',
+        footerNote: 'Инструмент для счетов · Не является налоговой консультацией',
+        tabEdit: 'Редактор', tabPreview: 'Предпросмотр', btnReset: 'Сбросить пример', btnDownload: 'Скачать / Печать PDF',
+        secStudio: 'Студия', secClient: 'Клиент', secShoot: 'Съёмка и лицензия', secItems: 'Услуги', secTax: 'Налог и оплата', secStyle: 'Стиль',
+        headingStudio: 'Данные фотографа / студии', headingClient: 'Данные клиента', headingShoot: 'Детали съёмки и лицензии',
+        headingItems: 'Список услуг', headingTax: 'Валюта, статус налогов и оплата', headingStyle: 'Шаблон и тариф',
+        lblUploadLogo: 'Загрузить лого', lblRemove: 'Удалить', hintLogo: 'PNG, JPG или SVG. Хранится локально в браузере.',
+        lblStudioName: 'Название студии / имя фотографа', lblEmail: 'Электронная почта', lblPhone: 'Телефон', lblAddress: 'Адрес',
+        lblClientName: 'Имя клиента', lblCompany: 'Компания / бренд (необяз.)',
+        lblDocType: 'Тип документа', lblDocNumber: 'Номер документа', lblIssueDate: 'Дата выставления', lblDueDate: 'Оплатить до', lblShootDate: 'Дата съёмки',
+        lblLicense: 'Права / лицензия',
+        typeInvoice: 'Счёт', typeEstimate: 'Смета', typeQuote: 'Предложение',
+        licPersonal: 'Только личное использование', licWeb: 'Веб и соцсети', licCommercial: 'Коммерция и печать', licBuyout: 'Полный выкуп прав',
+        btnAddItem: 'Добавить строку', lblCurrency: 'Валюта', lblBusinessTaxType: 'Статус бизнеса / налоги', lblTaxRate: 'Ставка налога (%)',
+        lblPaymentMethod: 'Способ оплаты', lblDepositToggle: 'Предоплата / задаток внесён', lblDepositType: 'Тип',
+        depPercent: 'Процент (%)', depFixed: 'Фикс. сумма', lblDepositValue: 'Сумма', lblNotes: 'Условия и заметки',
+        lblTemplatePreset: 'Стиль листа A4',
+        tplEditorial: 'Fine Art Serif', tplEditorialDesc: 'Тёплая бумага, антиква, бронзовые акценты',
+        tplClassic: 'Minimalist Studio', tplClassicDesc: 'Чистый белый лист, строгая сетка',
+        tplDark: 'Bold Editorial', tplDarkDesc: 'Тёмная шапка, высокий контраст',
+        tplSplit: 'Magazine Split', tplSplitDesc: 'Оливковый акцент и журнальная вёрстка',
+        tplFilm: 'Warm Film', tplFilmDesc: 'Плёночный крем, терракота и моноширинные даты',
+        lblProToggle: 'Pro-режим (без водяного знака)', hintPro: 'Скрывает подпись бесплатной версии внизу PDF.',
+        proModalTitle: 'Откройте LensInvoice Pro',
+        proModalSubtitle: 'Уберите водяной знак и отправляйте клиентам идеально чистые счета формата A4.',
+        proFeat1: 'Без водяного знака на всех PDF',
+        proFeat2: 'Доступ ко всем 5 редакторским шаблонам',
+        proFeat3: 'Чистый векторный экспорт A4 в печать',
+        proFeat4: 'Локальное сохранение данных студии',
+        proPlanMonthly: 'Ежемесячно', proPerMonth: '/ мес.',
+        proPlanLifetime: 'Навсегда', proOneTime: 'разово', proBestValue: 'Выгодно',
+        proUpgradeBtn: 'Перейти на Pro', proContinueFree: 'Продолжить бесплатно',
+        proDemoNote: 'Демо-оплата — реальная карта не требуется. Активирует Pro локально в браузере.',
+        statusSaved: 'Сохранено локально',
+        docBilledTo: 'Клиент', docShootDate: 'Дата съёмки', docIssueDate: 'Дата счёта', docDueDate: 'Срок оплаты',
+        docLicense: 'Лицензия', docColDesc: 'Описание услуги', docColQty: 'Кол-во / ч', docColRate: 'Цена', docColTotal: 'Сумма',
+        docSubtotal: 'Подытог', docTax: 'Налог / НДС', docTotal: 'Итого', docDepositPaid: 'Внесён задаток', docBalanceDue: 'К доплате',
+        docPaymentInfo: 'Реквизиты оплаты', docPaymentMethod: 'Способ оплаты', docNotes: 'Условия и примечания',
+        watermark: 'Создано в LensInvoice — бесплатная версия', itemPlaceholder: 'Описание услуги...',
+        sampleNotes: 'Спасибо за съёмку! Полные права на использование переходят после оплаты остатка.',
+        sampleItems: [
+          { desc: 'Портретная съёмка (3 ч)', qty: 3, price: 180 },
+          { desc: 'Цветокоррекция и ретушь (20 фото)', qty: 20, price: 18 },
+          { desc: 'Онлайн-галерея и передача файлов', qty: 1, price: 120 },
+          { desc: 'Выезд и локация', qty: 1, price: 65 },
+        ],
+        regionNames: { DE: 'Германия', UA: 'Украина', US: 'США', GB: 'Великобритания', INT: 'Международный / ЕС' },
+      },
+      ua: {
+        appSubtitle: 'Рахунки для фотографів та відеографів',
+        lblLangSelector: 'Мова:',
+        lblRegionSelector: 'Регіон / Податки:',
+        btnBackHome: '← Головна',
+        btnCreateInvoice: 'Створити рахунок',
+        heroBadge: 'Для фриланс-фотографів та відеографів',
+        heroTitle: 'Естетичні рахунки та кошториси за секунди.',
+        heroSubtitle: 'Створюйте охайні PDF-рахунки формату A4 з ліцензією на фото, обліком завдатку та готовими податковими пресетами для Німеччини, України, США та Великої Британії.',
+        heroNoSignup: 'Без реєстрації · 100 % локально',
+        mockLine1: 'Портретна зйомка (3 год)',
+        mockLine2: 'Кольорокорекція та ретуш (20 фото)',
+        mockLine3: 'Онлайн-галерея та передача',
+        feat1Title: 'Податкові пресети країн',
+        feat1Desc: 'Німецький Kleinunternehmer (§19 UStG), український ФОП (2/3 групи), US LLC/W-9 та UK VAT.',
+        feat2Title: 'Миттєвий експорт у PDF',
+        feat2Desc: 'Чітка верстка A4 зі збереженням усіх кольорів, плашок та шрифтів під час друку.',
+        feat3Title: '5 візуальних стилів',
+        feat3Desc: 'Перемикайтесь між Fine Art Serif, Minimalist Studio, Bold Editorial, Magazine Split та Warm Film.',
+        feat4Title: 'Без сервера та автозбереження',
+        feat4Desc: 'Дані студії та клієнтів зберігаються виключно у вашому браузері автоматично.',
+        footerNote: 'Інструмент для рахунків · Не є податковою консультацією',
+        tabEdit: 'Редактор', tabPreview: 'Перегляд', btnReset: 'Скинути приклад', btnDownload: 'Завантажити / Друк PDF',
+        secStudio: 'Студія', secClient: 'Клієнт', secShoot: 'Зйомка та ліцензія', secItems: 'Послуги', secTax: 'Податки та оплата', secStyle: 'Стиль',
+        headingStudio: 'Дані фотографа / студії', headingClient: 'Дані клієнта', headingShoot: 'Деталі зйомки та ліцензії',
+        headingItems: 'Перелік послуг', headingTax: 'Валюта, форма ФОП та оплата', headingStyle: 'Шаблон і тариф',
+        lblUploadLogo: 'Завантажити лого', lblRemove: 'Видалити', hintLogo: 'PNG, JPG або SVG. Зберігається локально в браузері.',
+        lblStudioName: 'Назва студії / ПІБ фотографа', lblEmail: 'Електронна пошта', lblPhone: 'Телефон', lblAddress: 'Адреса',
+        lblClientName: 'Ім’я клієнта', lblCompany: 'Компанія / бренд (необов’яз.)',
+        lblDocType: 'Тип документа', lblDocNumber: 'Номер документа', lblIssueDate: 'Дата виставлення', lblDueDate: 'Оплатити до', lblShootDate: 'Дата зйомки',
+        lblLicense: 'Права / ліцензія',
+        typeInvoice: 'Рахунок', typeEstimate: 'Кошторис', typeQuote: 'Пропозиція',
+        licPersonal: 'Лише особисте використання', licWeb: 'Веб та соцмережі', licCommercial: 'Комерція та друк', licBuyout: 'Повний викуп прав',
+        btnAddItem: 'Додати рядок', lblCurrency: 'Валюта', lblBusinessTaxType: 'Форма бізнесу / оподаткування', lblTaxRate: 'Ставка податку / ПДВ (%)',
+        lblPaymentMethod: 'Спосіб оплати', lblDepositToggle: 'Передплата / завдаток внесено', lblDepositType: 'Тип',
+        depPercent: 'Відсоток (%)', depFixed: 'Фікс. сума', lblDepositValue: 'Сума', lblNotes: 'Умови та примітки',
+        lblTemplatePreset: 'Стиль аркуша A4',
+        tplEditorial: 'Fine Art Serif', tplEditorialDesc: 'Теплий папір, антиква, бронзові акценти',
+        tplClassic: 'Minimalist Studio', tplClassicDesc: 'Чистий білий аркуш, чітка сітка',
+        tplDark: 'Bold Editorial', tplDarkDesc: 'Контрастна темна шапка',
+        tplSplit: 'Magazine Split', tplSplitDesc: 'Оливковий акцент та журнальна верстка',
+        tplFilm: 'Warm Film', tplFilmDesc: 'Плівковий крем, теракота та моноширинні дати',
+        lblProToggle: 'Pro-режим (без водяного знака)', hintPro: 'Приховує підпис безкоштовної версії внизу PDF.',
+        proModalTitle: 'Відкрийте LensInvoice Pro',
+        proModalSubtitle: 'Приберіть водяний знак та надсилайте клієнтам ідеально чисті рахунки формату A4.',
+        proFeat1: 'Без водяного знака на всіх PDF',
+        proFeat2: 'Доступ до всіх 5 редакторських шаблонів',
+        proFeat3: 'Чистий векторний експорт A4 у друк',
+        proFeat4: 'Локальне збереження даних студії',
+        proPlanMonthly: 'Щомісяця', proPerMonth: '/ міс.',
+        proPlanLifetime: 'Назавжди', proOneTime: 'одноразово', proBestValue: 'Вигідно',
+        proUpgradeBtn: 'Перейти на Pro', proContinueFree: 'Продовжити безкоштовно',
+        proDemoNote: 'Демо-оплата — реальна картка не потрібна. Активує Pro локально у браузері.',
+        statusSaved: 'Збережено локально',
+        docBilledTo: 'Клієнт', docShootDate: 'Дата зйомки', docIssueDate: 'Дата рахунку', docDueDate: 'Термін оплати',
+        docLicense: 'Ліцензія', docColDesc: 'Опис послуги', docColQty: 'Кільк. / год', docColRate: 'Ціна', docColTotal: 'Сума',
+        docSubtotal: 'Проміжний підсумок', docTax: 'Податок / ПДВ', docTotal: 'Разом', docDepositPaid: 'Внесено завдаток', docBalanceDue: 'До доплати',
+        docPaymentInfo: 'Реквізити оплати', docPaymentMethod: 'Спосіб оплати', docNotes: 'Умови та примітки',
+        watermark: 'Створено в LensInvoice — безкоштовна версія', itemPlaceholder: 'Опис послуги...',
+        sampleNotes: 'Дякуємо за співпрацю! Права на використання переходять після повної оплати залишку.',
+        sampleItems: [
+          { desc: 'Портретна зйомка (3 год)', qty: 3, price: 2200 },
+          { desc: 'Кольорокорекція та ретуш (20 фото)', qty: 20, price: 200 },
+          { desc: 'Онлайн-галерея та передача файлів', qty: 1, price: 1500 },
+          { desc: 'Виїзд та локація', qty: 1, price: 800 },
+        ],
+        regionNames: { DE: 'Німеччина', UA: 'Україна', US: 'США', GB: 'Велика Британія', INT: 'Міжнародний / ЄС' },
+      },
+    };
+
+    // =========================================================================
+    // 2. REGION / JURISDICTION PRESETS (DE / UA / US / GB / INT)
+    // =========================================================================
+    const REGIONS = {
+      DE: {
+        defaultCurrency: 'EUR',
+        taxIds: {
+          primary: { en: 'Tax No. (Steuernummer)', de: 'Steuernummer', ru: 'Налоговый номер (Steuernummer)', ua: 'Податковий номер (Steuernummer)' },
+          secondary: { en: 'VAT ID (USt-IdNr.)', de: 'USt-IdNr.', ru: 'USt-IdNr. (НДС)', ua: 'USt-IdNr. (ПДВ)' },
+        },
+        businessTypes: [
+          {
+            id: 'kleinunternehmer', rate: 0, editable: false,
+            label: { en: 'Small Business (Kleinunternehmer § 19 UStG)', de: 'Kleinunternehmer (§ 19 UStG)', ru: 'Малый бизнес (Kleinunternehmer § 19 UStG)', ua: 'Малий бізнес (Kleinunternehmer § 19 UStG)' },
+            note: { en: 'No VAT charged pursuant to § 19 UStG.', de: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).', ru: 'НДС не взимается согласно § 19 UStG (Kleinunternehmerregelung).', ua: 'ПДВ не нараховується згідно з § 19 UStG (Kleinunternehmerregelung).' },
+          },
+          {
+            id: 'mwst19', rate: 19, editable: false,
+            label: { en: 'Standard VAT (19% MwSt.)', de: 'Regelbesteuerung (19% MwSt.)', ru: 'Стандартный НДС (19% MwSt.)', ua: 'Стандартний ПДВ (19% MwSt.)' },
+            note: null,
+          },
+          {
+            id: 'mwst7', rate: 7, editable: false,
+            label: { en: 'Reduced VAT (7% MwSt.)', de: 'Ermäßigter Satz (7% MwSt.)', ru: 'Сниженный НДС (7% MwSt.)', ua: 'Знижений ПДВ (7% MwSt.)' },
+            note: null,
+          },
+          {
+            id: 'reverse_charge', rate: 0, editable: false,
+            label: { en: 'Reverse Charge (§ 13b UStG)', de: 'Reverse Charge (§ 13b UStG)', ru: 'Reverse Charge (§ 13b UStG)', ua: 'Reverse Charge (§ 13b UStG)' },
+            note: { en: 'Reverse Charge: VAT liability shifts to the recipient (§ 13b UStG).', de: 'Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG).', ru: 'Обратное налогообложение: обязанность уплаты НДС переносится на заказчика (§ 13b UStG).', ua: 'Reverse Charge: зобов’язання щодо ПДВ переноситься на отримувача (§ 13b UStG).' },
+          },
+        ],
+        paymentMethods: [
+          {
+            id: 'sepa', label: { en: 'SEPA / IBAN Transfer', de: 'SEPA / IBAN Überweisung', ru: 'SEPA / IBAN перевод', ua: 'SEPA / IBAN переказ' },
+            fields: [
+              { key: 'bankName', label: { en: 'Bank Name', de: 'Bankname', ru: 'Банк', ua: 'Банк' }, placeholder: 'Commerzbank / N26' },
+              { key: 'iban', label: { en: 'IBAN', de: 'IBAN', ru: 'IBAN', ua: 'IBAN' }, placeholder: 'DE89 3704 0044 0532 0130 00' },
+              { key: 'bic', label: { en: 'BIC / SWIFT', de: 'BIC / SWIFT', ru: 'BIC / SWIFT', ua: 'BIC / SWIFT' }, placeholder: 'COBADEFFXXX' },
+            ],
+          },
+          {
+            id: 'paypal', label: { en: 'PayPal', de: 'PayPal', ru: 'PayPal', ua: 'PayPal' },
+            fields: [
+              { key: 'paypalEmail', label: { en: 'PayPal Email / Link', de: 'PayPal E-Mail / Link', ru: 'PayPal Email / ссылка', ua: 'PayPal Email / посилання' }, placeholder: 'pay@studio.de' },
+            ],
+          },
+          {
+            id: 'cash', label: { en: 'Cash (Bar)', de: 'Barzahlung', ru: 'Наличные (Bar)', ua: 'Готівка (Bar)' },
+            fields: [
+              { key: 'cashNote', label: { en: 'Payment Note', de: 'Hinweis', ru: 'Примечание', ua: 'Примітка' }, placeholder: 'Bar bei Übergabe / Cash on delivery' },
+            ],
+          },
+        ],
+      },
+      UA: {
+        defaultCurrency: 'UAH',
+        taxIds: {
+          primary: { en: 'Tax ID (RNOKPP / IPN)', de: 'Steuernummer (RNOKPP)', ru: 'РНОКПП (ИНН)', ua: 'РНОКПП (ІПН)' },
+          secondary: { en: 'EDRPOU (optional)', de: 'EDRPOU (optional)', ru: 'ЕГРПОУ (необяз.)', ua: 'ЄДРПОУ (необов’яз.)' },
+        },
+        businessTypes: [
+          {
+            id: 'fop3_5', rate: 0, editable: false,
+            label: { en: 'FOP Group 3 (5% Single Tax, No VAT)', de: 'FOP Gruppe 3 (5%, ohne MwSt.)', ru: 'ФЛП 3 группа (5% без НДС)', ua: 'ФОП 3 група (5% без ПДВ)' },
+            note: { en: 'VAT exempt (Single Tax payer, Group 3, 5%).', de: 'Ohne MwSt. (Einheitssteuer Gruppe 3, 5%).', ru: 'Без НДС (плательщик единого налога 3 группы, 5%).', ua: 'Без ПДВ (платник єдиного податку 3 групи, 5%).' },
+          },
+          {
+            id: 'fop3_vat', rate: 20, editable: false,
+            label: { en: 'FOP Group 3 (3% + 20% VAT)', de: 'FOP Gruppe 3 (3% + 20% MwSt.)', ru: 'ФЛП 3 группа (3% + 20% НДС)', ua: 'ФОП 3 група (3% + 20% ПДВ)' },
+            note: null,
+          },
+          {
+            id: 'fop2', rate: 0, editable: false,
+            label: { en: 'FOP Group 2 (Fixed Tax, No VAT)', de: 'FOP Gruppe 2 (Pauschalsteuer)', ru: 'ФЛП 2 группа (фикс. налог)', ua: 'ФОП 2 група (фіксований податок)' },
+            note: { en: 'VAT exempt (Single Tax payer, Group 2).', de: 'Ohne MwSt. (Einheitssteuer Gruppe 2).', ru: 'Без НДС (плательщик единого налога 2 группы).', ua: 'Без ПДВ (платник єдиного податку 2 групи).' },
+          },
+          {
+            id: 'individual_ua', rate: 0, editable: false,
+            label: { en: 'Individual / No Tax', de: 'Privatperson / Ohne Steuer', ru: 'Физлицо / Без налога', ua: 'Фізична особа / Без податку' },
+            note: null,
+          },
+        ],
+        paymentMethods: [
+          {
+            id: 'iban_ua', label: { en: 'IBAN (UA)', de: 'IBAN (UA)', ru: 'IBAN (UA)', ua: 'IBAN (UA)' },
+            fields: [
+              { key: 'bankName', label: { en: 'Bank Name', de: 'Bankname', ru: 'Название банка', ua: 'Назва банку' }, placeholder: 'АТ «Універсал Банк» / ПриватБанк' },
+              { key: 'iban', label: { en: 'IBAN (UA...)', de: 'IBAN (UA...)', ru: 'IBAN (UA...)', ua: 'IBAN (UA...)' }, placeholder: 'UA21 3223 1300 0002 6007 2335 6600 1' },
+            ],
+          },
+          {
+            id: 'card_ua', label: { en: 'Monobank / Privat Card', de: 'Monobank / Privat Karte', ru: 'Карта Моно / Приват', ua: 'Картка Моно / Приват' },
+            fields: [
+              { key: 'bankName', label: { en: 'Bank', de: 'Bank', ru: 'Банк', ua: 'Банк' }, placeholder: 'Monobank / ПриватБанк' },
+              { key: 'cardNumber', label: { en: 'Card Number / Jar', de: 'Kartennummer', ru: 'Номер карты / банка', ua: 'Номер картки / банка' }, placeholder: '4441 1144 •••• ••••' },
+            ],
+          },
+          {
+            id: 'payoneer_ua', label: { en: 'Payoneer / Wise', de: 'Payoneer / Wise', ru: 'Payoneer / Wise', ua: 'Payoneer / Wise' },
+            fields: [
+              { key: 'paymentLink', label: { en: 'Email or Payment Link', de: 'E-Mail oder Link', ru: 'Email или ссылка', ua: 'Email або посилання' }, placeholder: 'studio@payoneer.com' },
+            ],
+          },
+          {
+            id: 'cash_ua', label: { en: 'Cash', de: 'Barzahlung', ru: 'Наличные', ua: 'Готівка' },
+            fields: [
+              { key: 'cashNote', label: { en: 'Note', de: 'Hinweis', ru: 'Примечание', ua: 'Примітка' }, placeholder: 'Оплата при отриманні' },
+            ],
+          },
+        ],
+      },
+      US: {
+        defaultCurrency: 'USD',
+        taxIds: {
+          primary: { en: 'EIN / Tax ID', de: 'EIN / Steuernummer', ru: 'EIN / Налоговый ID', ua: 'EIN / Податковий ID' },
+          secondary: { en: 'W-9 Status (optional)', de: 'W-9 Status (optional)', ru: 'Статус W-9 (необяз.)', ua: 'Статус W-9 (необов’яз.)' },
+        },
+        businessTypes: [
+          {
+            id: 'sole_prop_us', rate: 0, editable: false,
+            label: { en: 'Sole Proprietor (No Sales Tax)', de: 'Einzelunternehmer (Ohne Tax)', ru: 'Sole Proprietor (без Sales Tax)', ua: 'Sole Proprietor (без Sales Tax)' },
+            note: null,
+          },
+          {
+            id: 'llc_tax', rate: 8.25, editable: true,
+            label: { en: 'LLC / S-Corp (+ Sales Tax %)', de: 'LLC / S-Corp (+ Sales Tax %)', ru: 'LLC / S-Corp (+ Sales Tax %)', ua: 'LLC / S-Corp (+ Sales Tax %)' },
+            note: null,
+          },
+          {
+            id: 'w9_contractor', rate: 0, editable: false,
+            label: { en: 'Independent Contractor (W-9)', de: 'Freelancer (W-9)', ru: 'Подрядчик (W-9)', ua: 'Підрядник (W-9)' },
+            note: { en: 'Form W-9 available upon request for 1099-NEC reporting.', de: 'Formular W-9 auf Anfrage verfügbar.', ru: 'Форма W-9 предоставляется по запросу для отчётности 1099-NEC.', ua: 'Форма W-9 надається за запитом для звітності 1099-NEC.' },
+          },
+        ],
+        paymentMethods: [
+          {
+            id: 'ach', label: { en: 'ACH / Wire Transfer', de: 'ACH / Überweisung', ru: 'ACH / Wire перевод', ua: 'ACH / Wire переказ' },
+            fields: [
+              { key: 'bankName', label: { en: 'Bank Name', de: 'Bankname', ru: 'Банк', ua: 'Банк' }, placeholder: 'Chase / Mercury' },
+              { key: 'routingNumber', label: { en: 'Routing Number', de: 'Routing Number', ru: 'Routing Number', ua: 'Routing Number' }, placeholder: '021000021' },
+              { key: 'accountNumber', label: { en: 'Account #', de: 'Kontonummer', ru: 'Account #', ua: 'Account #' }, placeholder: '•••• •••• 4821' },
+            ],
+          },
+          {
+            id: 'zelle', label: { en: 'Zelle / Venmo', de: 'Zelle / Venmo', ru: 'Zelle / Venmo', ua: 'Zelle / Venmo' },
+            fields: [
+              { key: 'paymentLink', label: { en: 'Phone, Email or @Handle', de: 'Telefon, E-Mail oder @Handle', ru: 'Телефон, Email или @Handle', ua: 'Телефон, Email або @Handle' }, placeholder: '@nordiclightstudio' },
+            ],
+          },
+          {
+            id: 'stripe', label: { en: 'Stripe / Credit Card', de: 'Stripe / Kreditkarte', ru: 'Stripe / Карта', ua: 'Stripe / Картка' },
+            fields: [
+              { key: 'paymentLink', label: { en: 'Payment Link', de: 'Zahlungslink', ru: 'Ссылка на оплату', ua: 'Посилання на оплату' }, placeholder: 'https://buy.stripe.com/...' },
+            ],
+          },
+        ],
+      },
+      GB: {
+        defaultCurrency: 'GBP',
+        taxIds: {
+          primary: { en: 'UTR Number', de: 'UTR Nummer', ru: 'Номер UTR', ua: 'Номер UTR' },
+          secondary: { en: 'VAT Registration No.', de: 'USt.-Nr. (VAT)', ru: 'VAT номер', ua: 'VAT номер' },
+        },
+        businessTypes: [
+          {
+            id: 'sole_trader_uk', rate: 0, editable: false,
+            label: { en: 'Sole Trader (Not VAT Registered)', de: 'Sole Trader (Ohne VAT)', ru: 'Sole Trader (без VAT)', ua: 'Sole Trader (без VAT)' },
+            note: { en: 'Not registered for UK VAT.', de: 'Nicht für UK-VAT registriert.', ru: 'Не зарегистрирован как плательщик VAT в Великобритании.', ua: 'Не зареєстровано як платника VAT у Великій Британії.' },
+          },
+          {
+            id: 'vat_uk', rate: 20, editable: false,
+            label: { en: 'VAT Registered (20% VAT)', de: 'VAT registriert (20%)', ru: 'Плательщик VAT (20%)', ua: 'Платник VAT (20%)' },
+            note: null,
+          },
+          {
+            id: 'ltd_uk', rate: 20, editable: true,
+            label: { en: 'Ltd Company', de: 'Ltd Company', ru: 'Ltd Company', ua: 'Ltd Company' },
+            note: null,
+          },
+        ],
+        paymentMethods: [
+          {
+            id: 'bacs', label: { en: 'BACS / Faster Payments', de: 'BACS / Faster Payments', ru: 'BACS / Faster Payments', ua: 'BACS / Faster Payments' },
+            fields: [
+              { key: 'bankName', label: { en: 'Bank Name', de: 'Bankname', ru: 'Банк', ua: 'Банк' }, placeholder: 'Barclays / Monzo' },
+              { key: 'sortCode', label: { en: 'Sort Code', de: 'Sort Code', ru: 'Sort Code', ua: 'Sort Code' }, placeholder: '04-00-04' },
+              { key: 'accountNumber', label: { en: 'Account Number', de: 'Account Number', ru: 'Account Number', ua: 'Account Number' }, placeholder: '12345678' },
+            ],
+          },
+          {
+            id: 'paypal_uk', label: { en: 'PayPal', de: 'PayPal', ru: 'PayPal', ua: 'PayPal' },
+            fields: [
+              { key: 'paypalEmail', label: { en: 'PayPal Email', de: 'PayPal E-Mail', ru: 'PayPal Email', ua: 'PayPal Email' }, placeholder: 'pay@studio.co.uk' },
+            ],
+          },
+        ],
+      },
+      INT: {
+        defaultCurrency: 'EUR',
+        taxIds: {
+          primary: { en: 'Tax / Business ID', de: 'Steuer-ID', ru: 'Налоговый / бизнес ID', ua: 'Податковий / бізнес ID' },
+          secondary: { en: 'VAT / Reg No. (optional)', de: 'USt.-Nr. (optional)', ru: 'VAT / рег. номер (необяз.)', ua: 'VAT / рег. номер (необов’яз.)' },
+        },
+        businessTypes: [
+          {
+            id: 'freelance_int', rate: 0, editable: false,
+            label: { en: 'Self-Employed / Freelancer (0%)', de: 'Freiberufler / Selbstständig (0%)', ru: 'Самозанятый / Фрилансер (0%)', ua: 'Самозайнятий / Фрилансер (0%)' },
+            note: null,
+          },
+          {
+            id: 'vat_custom', rate: 20, editable: true,
+            label: { en: 'VAT / Sales Tax (Custom %)', de: 'MwSt. / VAT (Benutzerdefiniert %)', ru: 'НДС / VAT (своя ставка %)', ua: 'ПДВ / VAT (власна ставка %)' },
+            note: null,
+          },
+        ],
+        paymentMethods: [
+          {
+            id: 'sepa_swift', label: { en: 'SEPA / SWIFT', de: 'SEPA / SWIFT', ru: 'SEPA / SWIFT', ua: 'SEPA / SWIFT' },
+            fields: [
+              { key: 'bankName', label: { en: 'Bank Name', de: 'Bankname', ru: 'Банк', ua: 'Банк' }, placeholder: 'Wise / Revolut / Bank' },
+              { key: 'iban', label: { en: 'IBAN / Account', de: 'IBAN / Konto', ru: 'IBAN / Счёт', ua: 'IBAN / Рахунок' }, placeholder: 'BE68 5390 0754 7034' },
+              { key: 'bic', label: { en: 'BIC / SWIFT', de: 'BIC / SWIFT', ru: 'BIC / SWIFT', ua: 'BIC / SWIFT' }, placeholder: 'TRWIBEB1XXX' },
+            ],
+          },
+          {
+            id: 'wise', label: { en: 'Wise / Revolut', de: 'Wise / Revolut', ru: 'Wise / Revolut', ua: 'Wise / Revolut' },
+            fields: [
+              { key: 'paymentLink', label: { en: 'Tag / Email / Link', de: 'Tag / E-Mail / Link', ru: 'Тег / Email / ссылка', ua: 'Тег / Email / посилання' }, placeholder: '@studio' },
+            ],
+          },
+          {
+            id: 'crypto', label: { en: 'Crypto (USDT)', de: 'Krypto (USDT)', ru: 'Криптовалюта (USDT)', ua: 'Криптовалюта (USDT)' },
+            fields: [
+              { key: 'cryptoWallet', label: { en: 'USDT Wallet (TRC20 / ERC20)', de: 'USDT Wallet (TRC20 / ERC20)', ru: 'Кошелёк USDT (TRC20 / ERC20)', ua: 'Гаманець USDT (TRC20 / ERC20)' }, placeholder: 'T...' },
+            ],
+          },
+        ],
+      },
+    };
+
+    const CURRENCY_SYMBOLS = { EUR: '€', UAH: '₴', USD: '$', GBP: '£' };
+    const STORAGE_KEY = 'lensinvoice_v3_state';
+
+    function getDefaultState(lang = 'en', region = 'DE') {
+      const t = I18N[lang];
+      const reg = REGIONS[region];
+      const today = new Date();
+      const due = new Date(today.getTime() + 14 * 86400000);
+      const shoot = new Date(today.getTime() - 3 * 86400000);
+      const fmtDate = (d) => d.toISOString().split('T')[0];
+
+      return {
+        view: 'landing',
+        lang,
+        region,
+        studioLogo: '',
+        studioName: 'Nordic Light Studio',
+        studioEmail: 'hello@nordiclight.studio',
+        studioPhone: '+49 170 555 0194',
+        studioAddress: 'Linienstraße 42\n10119 Berlin',
+        taxIdPrimary: '14/231/00452',
+        taxIdSecondary: 'DE 312 448 920',
+        clientName: 'Elena Fischer',
+        clientCompany: 'Atelier Verve',
+        clientEmail: 'elena@atelier-verve.com',
+        clientAddress: 'Maximilianstraße 18\n80539 München',
+        docType: 'invoice',
+        docNumber: 'INV-2026-042',
+        issueDate: fmtDate(today),
+        dueDate: fmtDate(due),
+        shootDate: fmtDate(shoot),
+        licenseType: 'commercial',
+        currency: reg.defaultCurrency,
+        businessTaxType: reg.businessTypes[0].id,
+        taxRate: reg.businessTypes[0].rate,
+        paymentMethod: reg.paymentMethods[0].id,
+        paymentFields: {
+          bankName: 'Commerzbank',
+          iban: 'DE89 3704 0044 0532 0130 00',
+          bic: 'COBADEFFXXX',
+        },
+        depositEnabled: true,
+        depositType: 'percent',
+        depositValue: 30,
+        notes: t.sampleNotes,
+        template: 'editorial',
+        proMode: false,
+        proUnlocked: false,
+        items: t.sampleItems.map((i) => ({ ...i })),
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && I18N[parsed.lang] && REGIONS[parsed.region]) {
+            return { ...getDefaultState(parsed.lang, parsed.region), ...parsed, view: 'landing' };
+          }
+        }
+      } catch (e) { console.warn('Load failed', e); }
+      return getDefaultState('en', 'DE');
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById('saveStatus');
+        if (el) el.textContent = I18N[state.lang].statusSaved;
+      } catch (e) { console.warn('Save failed', e); }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatMoney(num) {
+      const sym = CURRENCY_SYMBOLS[state.currency] || '€';
+      const localeMap = { en: 'en-US', de: 'de-DE', ru: 'ru-RU', ua: 'uk-UA' };
+      const val = Number(num || 0).toLocaleString(localeMap[state.lang] || 'en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      return state.currency === 'USD' || state.currency === 'GBP' ? `${sym}${val}` : `${val} ${sym}`;
+    }
+
+    function getCurrentBusinessType() {
+      const reg = REGIONS[state.region];
+      return reg.businessTypes.find((b) => b.id === state.businessTaxType) || reg.businessTypes[0];
+    }
+
+    function getCurrentPaymentMethod() {
+      const reg = REGIONS[state.region];
+      return reg.paymentMethods.find((m) => m.id === state.paymentMethod) || reg.paymentMethods[0];
+    }
+
+    // =========================================================================
+    // 3. VIEW SWITCHER (LANDING <-> EDITOR)
+    // =========================================================================
+    function setView(viewName) {
+      state.view = viewName;
+      const landing = document.getElementById('landingView');
+      const editor = document.getElementById('editorView');
+      const headerStartBtn = document.getElementById('headerStartBtn');
+      const editorHeaderActions = document.getElementById('editorHeaderActions');
+      const backHomeBtn = document.getElementById('backHomeBtn');
+
+      if (viewName === 'editor') {
+        landing.classList.add('hidden');
+        editor.classList.remove('hidden');
+        editor.classList.add('flex');
+        headerStartBtn.classList.add('hidden');
+        editorHeaderActions.classList.remove('hidden');
+        backHomeBtn.classList.remove('hidden');
+        updateTemplateCardStates();
+        renderPreview();
+      } else {
+        editor.classList.add('hidden');
+        editor.classList.remove('flex');
+        landing.classList.remove('hidden');
+        headerStartBtn.classList.remove('hidden');
+        editorHeaderActions.classList.add('hidden');
+        backHomeBtn.classList.add('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 4. BULLETPROOF TEMPLATE SELECTION HANDLER
+    // =========================================================================
+    function updateTemplateCardStates() {
+      document.querySelectorAll('#templateCardsGroup .tpl-card').forEach((card) => {
+        const isActive = card.getAttribute('data-template') === state.template;
+        card.classList.toggle('is-active', isActive);
+        card.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+    }
+
+    function selectTemplate(tplKey) {
+      if (!['editorial', 'classic', 'dark', 'split', 'film'].includes(tplKey)) return;
+      state.template = tplKey;
+      saveState();
+      updateTemplateCardStates();
+      renderPreview();
+    }
+
+    // =========================================================================
+    // 5. UI TRANSLATION & FORM SYNC
+    // =========================================================================
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      const reg = REGIONS[state.region];
+      document.documentElement.lang = state.lang === 'ua' ? 'uk' : state.lang;
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        const active = btn.dataset.lang === state.lang;
+        btn.className = `lang-btn px-2 py-1 text-xs font-semibold rounded-md transition ${
+          active ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-900'
+        }`;
+      });
+
+      document.getElementById('regionSelect').value = state.region;
+      document.getElementById('regionBadge').textContent = t.regionNames[state.region] || state.region;
+      document.getElementById('lblTaxIdPrimary').textContent = reg.taxIds.primary[state.lang];
+      document.getElementById('lblTaxIdSecondary').textContent = reg.taxIds.secondary[state.lang];
+    }
+
+    function renderRegionControls() {
+      const reg = REGIONS[state.region];
+      const lang = state.lang;
+
+      const bizSelect = document.getElementById('businessTaxSelect');
+      bizSelect.innerHTML = reg.businessTypes
+        .map((b) => `<option value="${b.id}">${escapeHtml(b.label[lang])}</option>`)
+        .join('');
+      if (!reg.businessTypes.some((b) => b.id === state.businessTaxType)) {
+        state.businessTaxType = reg.businessTypes[0].id;
+        state.taxRate = reg.businessTypes[0].rate;
+      }
+      bizSelect.value = state.businessTaxType;
+
+      const curBiz = getCurrentBusinessType();
+      document.getElementById('taxRateWrap').classList.toggle('hidden', !curBiz.editable && curBiz.rate === 0);
+      const rateInput = document.querySelector('[data-bind="taxRate"]');
+      rateInput.value = state.taxRate;
+      rateInput.disabled = !curBiz.editable;
+
+      const legalEl = document.getElementById('legalNotePreview');
+      if (curBiz.note && curBiz.note[lang]) {
+        legalEl.textContent = curBiz.note[lang];
+        legalEl.classList.remove('hidden');
+      } else {
+        legalEl.classList.add('hidden');
+      }
+
+      const pmSelect = document.getElementById('paymentMethodSelect');
+      pmSelect.innerHTML = reg.paymentMethods
+        .map((m) => `<option value="${m.id}">${escapeHtml(m.label[lang])}</option>`)
+        .join('');
+      if (!reg.paymentMethods.some((m) => m.id === state.paymentMethod)) {
+        state.paymentMethod = reg.paymentMethods[0].id;
+      }
+      pmSelect.value = state.paymentMethod;
+
+      const curPm = getCurrentPaymentMethod();
+      const fieldsWrap = document.getElementById('dynamicPaymentFields');
+      fieldsWrap.innerHTML = curPm.fields
+        .map(
+          (f) => `
+        <div>
+          <label class="block text-[11px] font-medium text-stone-600 mb-1">${escapeHtml(f.label[lang])}</label>
+          <input
+            type="text"
+            data-payfield="${f.key}"
+            value="${escapeHtml(state.paymentFields[f.key] || '')}"
+            placeholder="${escapeHtml(f.placeholder)}"
+            class="payfield-input w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900"
+          />
+        </div>`
+        )
+        .join('');
+
+      fieldsWrap.querySelectorAll('.payfield-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          state.paymentFields[e.target.dataset.payfield] = e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+    }
+
+    function syncFormFromState() {
+      document.querySelectorAll('[data-bind]').forEach((el) => {
+        const key = el.getAttribute('data-bind');
+        if (state[key] !== undefined) el.value = state[key];
+      });
+
+      document.querySelectorAll('.curr-btn').forEach((btn) => {
+        const active = btn.dataset.currency === state.currency;
+        btn.className = `curr-btn py-2 text-xs font-semibold rounded-lg border transition ${
+          active ? 'bg-stone-900 text-white border-stone-900 shadow-xs' : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
+        }`;
+      });
+
+      updateTemplateCardStates();
+
+      document.getElementById('depositEnabled').checked = !!state.depositEnabled;
+      document.getElementById('depositControls').classList.toggle('hidden', !state.depositEnabled);
+      document.getElementById('proModeToggle').checked = !!state.proMode;
+
+      const thumb = document.getElementById('logoPreviewThumb');
+      const remBtn = document.getElementById('removeLogoBtn');
+      if (state.studioLogo) {
+        thumb.innerHTML = `<img src="${state.studioLogo}" alt="Logo" class="w-full h-full object-contain p-1" />`;
+        remBtn.classList.remove('hidden');
+      } else {
+        thumb.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>`;
+        remBtn.classList.add('hidden');
+      }
+
+      renderRegionControls();
+      renderItemsEditor();
+    }
+
+    function renderItemsEditor() {
+      const t = I18N[state.lang];
+      const list = document.getElementById('itemsEditorList');
+      list.innerHTML = state.items
+        .map(
+          (item, idx) => `
+        <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
+          <div class="flex items-start gap-2">
+            <input type="text" value="${escapeHtml(item.desc)}" placeholder="${escapeHtml(t.itemPlaceholder)}" data-idx="${idx}" data-field="desc"
+              class="item-input flex-1 min-w-0 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900" />
+            <button type="button" data-del="${idx}" class="item-del p-1.5 text-stone-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <div>
+              <label class="block text-[10px] text-stone-500 mb-0.5">${escapeHtml(t.docColQty)}</label>
+              <input type="number" step="0.5" min="0" value="${item.qty}" data-idx="${idx}" data-field="qty" class="item-input w-full px-2 py-1 text-xs rounded-md border border-stone-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-stone-500 mb-0.5">${escapeHtml(t.docColRate)}</label>
+              <input type="number" step="1" min="0" value="${item.price}" data-idx="${idx}" data-field="price" class="item-input w-full px-2 py-1 text-xs rounded-md border border-stone-300 bg-white" />
+            </div>
+            <div class="text-right">
+              <label class="block text-[10px] text-stone-500 mb-0.5">${escapeHtml(t.docColTotal)}</label>
+              <div class="text-xs font-semibold text-stone-900 py-1 truncate">${formatMoney(item.qty * item.price)}</div>
+            </div>
+          </div>
+        </div>`
+        )
+        .join('');
+
+      list.querySelectorAll('.item-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.items[idx][field] = field === 'desc' ? e.target.value : Number(e.target.value || 0);
+          saveState();
+          renderPreview();
+          const card = e.target.closest('.p-3');
+          const totalEl = card.querySelector('.text-right .font-semibold');
+          if (totalEl) totalEl.textContent = formatMoney(state.items[idx].qty * state.items[idx].price);
+        });
+      });
+
+      list.querySelectorAll('.item-del').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          state.items.splice(Number(e.currentTarget.dataset.del), 1);
+          saveState();
+          renderItemsEditor();
+          renderPreview();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. LIVE A4 PREVIEW RENDERER
+    // =========================================================================
+    function renderPreview() {
+      const t = I18N[state.lang];
+      const reg = REGIONS[state.region];
+      const curBiz = getCurrentBusinessType();
+      const curPm = getCurrentPaymentMethod();
+      const sheet = document.getElementById('a4Preview');
+
+      sheet.className = `a4-sheet rounded-sm overflow-hidden flex flex-col justify-between template-${state.template}`;
+
+      const docTitleMap = { invoice: t.typeInvoice, estimate: t.typeEstimate, quote: t.typeQuote };
+      const licLabelMap = { personal: t.licPersonal, web: t.licWeb, commercial: t.licCommercial, buyout: t.licBuyout };
+
+      const subtotal = state.items.reduce((sum, i) => sum + Number(i.qty || 0) * Number(i.price || 0), 0);
+      const effectiveTaxRate = Number(state.taxRate || 0);
+      const taxAmount = subtotal * (effectiveTaxRate / 100);
+      const total = subtotal + taxAmount;
+
+      let depositAmount = 0;
+      if (state.depositEnabled) {
+        depositAmount = state.depositType === 'percent' ? total * (Number(state.depositValue || 0) / 100) : Number(state.depositValue || 0);
+      }
+      const balanceDue = Math.max(0, total - depositAmount);
+      const isDark = state.template === 'dark';
+
+      const logoHtml = state.studioLogo ? `<img src="${state.studioLogo}" alt="Logo" class="max-h-14 max-w-[180px] object-contain mb-3" />` : '';
+
+      const paymentLinesHtml = curPm.fields
+        .filter((f) => state.paymentFields[f.key])
+        .map((f) => `<div><span class="text-stone-400">${escapeHtml(f.label[state.lang])}:</span> <span class="text-stone-800 font-medium">${escapeHtml(state.paymentFields[f.key])}</span></div>`)
+        .join('');
+
+      const itemsRowsHtml = state.items
+        .map(
+          (i) => `
+          <tr class="border-b border-stone-200/80">
+            <td class="py-3.5 pr-4 pl-2 text-sm text-stone-800">${escapeHtml(i.desc) || '—'}</td>
+            <td class="py-3.5 px-2 text-sm text-stone-600 text-right tabular-nums">${i.qty}</td>
+            <td class="py-3.5 px-2 text-sm text-stone-600 text-right tabular-nums">${formatMoney(i.price)}</td>
+            <td class="py-3.5 pl-4 pr-2 text-sm font-medium text-stone-900 text-right tabular-nums">${formatMoney(i.qty * i.price)}</td>
+          </tr>`
+        )
+        .join('');
+
+      sheet.innerHTML = `
+        <div>
+          <!-- Header -->
+          <div class="${isDark ? 'doc-header-band px-8 sm:px-12 py-10' : 'doc-header-area px-8 sm:px-12 pt-12 pb-8'}">
+            <div class="flex flex-col sm:flex-row justify-between gap-6 items-start">
+              <div>
+                ${logoHtml}
+                <div class="text-base font-bold ${isDark ? 'text-white' : 'text-stone-900'}">${escapeHtml(state.studioName)}</div>
+                <div class="mt-1.5 text-xs leading-relaxed whitespace-pre-line ${isDark ? 'doc-header-muted' : 'text-stone-500'}">${escapeHtml(state.studioAddress)}</div>
+                <div class="mt-1.5 text-xs ${isDark ? 'doc-header-muted' : 'text-stone-500'}">${escapeHtml(state.studioEmail)}${state.studioPhone ? ' · ' + escapeHtml(state.studioPhone) : ''}</div>
+                <div class="mt-2 space-y-0.5 text-[11px] ${isDark ? 'doc-header-muted' : 'text-stone-500'}">
+                  <div>${escapeHtml(curBiz.label[state.lang])}</div>
+                  ${state.taxIdPrimary ? `<div>${escapeHtml(reg.taxIds.primary[state.lang])}: ${escapeHtml(state.taxIdPrimary)}</div>` : ''}
+                  ${state.taxIdSecondary ? `<div>${escapeHtml(reg.taxIds.secondary[state.lang])}: ${escapeHtml(state.taxIdSecondary)}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="sm:text-right">
+                <div class="doc-heading text-3xl sm:text-4xl">${escapeHtml(docTitleMap[state.docType] || t.typeInvoice)}</div>
+                <div class="mt-2 text-sm font-medium ${isDark ? 'doc-header-muted' : 'text-stone-500'}"># ${escapeHtml(state.docNumber)}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metadata & Client Row -->
+          <div class="doc-meta-band px-8 sm:px-12 py-8 grid grid-cols-1 sm:grid-cols-2 gap-8">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest doc-accent-text text-stone-400 mb-2">${escapeHtml(t.docBilledTo)}</div>
+              <div class="text-sm font-semibold text-stone-900">${escapeHtml(state.clientName)}</div>
+              ${state.clientCompany ? `<div class="text-xs font-medium text-stone-700 mt-0.5">${escapeHtml(state.clientCompany)}</div>` : ''}
+              <div class="text-xs text-stone-500 leading-relaxed whitespace-pre-line mt-1">${escapeHtml(state.clientAddress)}</div>
+              ${state.clientEmail ? `<div class="text-xs text-stone-500 mt-1">${escapeHtml(state.clientEmail)}</div>` : ''}
+            </div>
+
+            <div class="sm:justify-self-end w-full sm:w-auto min-w-[230px] space-y-2 text-xs">
+              <div class="flex justify-between gap-6"><span class="text-stone-400">${escapeHtml(t.docIssueDate)}</span><span class="font-medium text-stone-800 tabular-nums">${escapeHtml(state.issueDate)}</span></div>
+              <div class="flex justify-between gap-6"><span class="text-stone-400">${escapeHtml(t.docDueDate)}</span><span class="font-medium text-stone-800 tabular-nums">${escapeHtml(state.dueDate)}</span></div>
+              <div class="flex justify-between gap-6"><span class="text-stone-400">${escapeHtml(t.docShootDate)}</span><span class="font-medium text-stone-800 tabular-nums">${escapeHtml(state.shootDate)}</span></div>
+              <div class="flex justify-between gap-6 pt-2 border-t border-stone-200/80"><span class="text-stone-400">${escapeHtml(t.docLicense)}</span><span class="font-semibold text-stone-900 text-right">${escapeHtml(licLabelMap[state.licenseType] || '')}</span></div>
+            </div>
+          </div>
+
+          <!-- Line Items Table -->
+          <div class="px-8 sm:px-12 pb-8 pt-2">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="doc-table-head text-[10px] font-bold uppercase tracking-widest">
+                  <th class="py-2.5 pr-4 pl-2 text-left">${escapeHtml(t.docColDesc)}</th>
+                  <th class="py-2.5 px-2 text-right">${escapeHtml(t.docColQty)}</th>
+                  <th class="py-2.5 px-2 text-right">${escapeHtml(t.docColRate)}</th>
+                  <th class="py-2.5 pl-4 pr-2 text-right">${escapeHtml(t.docColTotal)}</th>
+                </tr>
+              </thead>
+              <tbody>${itemsRowsHtml}</tbody>
+            </table>
+
+            <!-- Totals -->
+            <div class="mt-6 flex justify-end">
+              <div class="w-full sm:w-72 space-y-2 text-sm">
+                <div class="flex justify-between text-stone-600"><span>${escapeHtml(t.docSubtotal)}</span><span class="tabular-nums">${formatMoney(subtotal)}</span></div>
+                ${effectiveTaxRate > 0 ? `<div class="flex justify-between text-stone-600"><span>${escapeHtml(t.docTax)} (${effectiveTaxRate}%)</span><span class="tabular-nums">${formatMoney(taxAmount)}</span></div>` : ''}
+                <div class="flex justify-between pt-2.5 border-t border-stone-300 font-semibold text-stone-900"><span>${escapeHtml(t.docTotal)}</span><span class="tabular-nums">${formatMoney(total)}</span></div>
+                ${state.depositEnabled && depositAmount > 0 ? `
+                  <div class="flex justify-between text-emerald-700 text-xs font-medium">
+                    <span>${escapeHtml(t.docDepositPaid)}${state.depositType === 'percent' ? ` (${state.depositValue}%)` : ''}</span>
+                    <span class="tabular-nums">− ${formatMoney(depositAmount)}</span>
+                  </div>
+                  <div class="doc-accent-badge flex justify-between items-center mt-2 p-3 rounded-lg font-bold">
+                    <span class="text-xs uppercase tracking-wider">${escapeHtml(t.docBalanceDue)}</span>
+                    <span class="text-base tabular-nums">${formatMoney(balanceDue)}</span>
+                  </div>` : `
+                  <div class="doc-accent-badge flex justify-between items-center mt-2 p-3 rounded-lg font-bold">
+                    <span class="text-xs uppercase tracking-wider">${escapeHtml(t.docBalanceDue)}</span>
+                    <span class="text-base tabular-nums">${formatMoney(total)}</span>
+                  </div>`}
+              </div>
+            </div>
+
+            ${curBiz.note && curBiz.note[state.lang] ? `<div class="mt-6 p-3 rounded-lg bg-stone-50/90 border border-stone-200 text-xs text-stone-600">${escapeHtml(curBiz.note[state.lang])}</div>` : ''}
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-8 sm:px-12 pb-10 pt-6 border-t border-stone-200/80 mt-auto space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold uppercase tracking-widest doc-accent-text text-stone-400 mb-1.5">${escapeHtml(t.docPaymentInfo)}</div>
+              <div><span class="text-stone-400">${escapeHtml(t.docPaymentMethod)}:</span> <span class="text-stone-900 font-semibold">${escapeHtml(curPm.label[state.lang])}</span></div>
+              ${paymentLinesHtml}
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest doc-accent-text text-stone-400 mb-1.5">${escapeHtml(t.docNotes)}</div>
+              <div class="text-stone-600 whitespace-pre-line leading-relaxed">${escapeHtml(state.notes)}</div>
+            </div>
+          </div>
+
+          ${!state.proMode ? `<div class="pt-4 border-t border-stone-200/60 text-center text-[10px] tracking-wide text-stone-400">${escapeHtml(t.watermark)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. EVENT HANDLERS & INIT
+    // =========================================================================
+    function showSection(name) {
+      document.querySelectorAll('.editor-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `panel-${name}`);
+      });
+      document.querySelectorAll('.sec-tab').forEach((btn) => {
+        const active = btn.dataset.section === name;
+        btn.className = `sec-tab shrink-0 px-2.5 py-1.5 text-xs font-medium rounded-md transition ${
+          active ? 'bg-stone-900 text-white shadow-xs' : 'text-stone-600 hover:bg-stone-200/70'
+        }`;
+      });
+    }
+
+    function applyRegionDefaults(regionCode) {
+      const reg = REGIONS[regionCode];
+      if (!reg) return;
+      state.region = regionCode;
+      state.currency = reg.defaultCurrency;
+      state.businessTaxType = reg.businessTypes[0].id;
+      state.taxRate = reg.businessTypes[0].rate;
+      state.paymentMethod = reg.paymentMethods[0].id;
+    }
+
+    function init() {
+      // Navigation: Landing <-> Editor
+      document.getElementById('heroStartBtn').addEventListener('click', () => setView('editor'));
+      document.getElementById('headerStartBtn').addEventListener('click', () => setView('editor'));
+      document.getElementById('brandHomeBtn').addEventListener('click', () => setView('landing'));
+      document.getElementById('backHomeBtn').addEventListener('click', () => setView('landing'));
+
+      // Editor Section Tabs
+      document.querySelectorAll('.sec-tab').forEach((btn) => {
+        btn.addEventListener('click', () => showSection(btn.dataset.section));
+      });
+      showSection('studio');
+
+      // Event Delegation for Template Style Cards
+      document.getElementById('templateCardsGroup').addEventListener('click', (e) => {
+        const card = e.target.closest('.tpl-card');
+        if (!card) return;
+        const tplKey = card.getAttribute('data-template');
+        selectTemplate(tplKey);
+      });
+
+      // Language Switcher
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newLang = btn.dataset.lang;
+          state.lang = newLang;
+          state.notes = I18N[newLang].sampleNotes;
+          saveState();
+          applyTranslations();
+          syncFormFromState();
+          renderPreview();
+        });
+      });
+
+      // Region Switcher
+      document.getElementById('regionSelect').addEventListener('change', (e) => {
+        applyRegionDefaults(e.target.value);
+        saveState();
+        applyTranslations();
+        syncFormFromState();
+        renderPreview();
+      });
+
+      document.getElementById('businessTaxSelect').addEventListener('change', (e) => {
+        state.businessTaxType = e.target.value;
+        state.taxRate = getCurrentBusinessType().rate;
+        saveState();
+        renderRegionControls();
+        renderPreview();
+      });
+
+      document.getElementById('paymentMethodSelect').addEventListener('change', (e) => {
+        state.paymentMethod = e.target.value;
+        saveState();
+        renderRegionControls();
+        renderPreview();
+      });
+
+      document.querySelectorAll('[data-bind]').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          const key = e.target.getAttribute('data-bind');
+          state[key] = e.target.type === 'number' ? Number(e.target.value || 0) : e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      document.querySelectorAll('.curr-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currency = btn.dataset.currency;
+          saveState();
+          syncFormFromState();
+          renderPreview();
+        });
+      });
+
+      document.getElementById('depositEnabled').addEventListener('change', (e) => {
+        state.depositEnabled = e.target.checked;
+        document.getElementById('depositControls').classList.toggle('hidden', !state.depositEnabled);
+        saveState();
+        renderPreview();
+      });
+
+      document.getElementById('proModeToggle').addEventListener('change', (e) => {
+        if (e.target.checked && !state.proUnlocked) {
+          // Revert switch until user confirms purchase in modal
+          e.target.checked = false;
+          document.getElementById('proModal').classList.remove('hidden');
+          return;
+        }
+        state.proMode = e.target.checked;
+        saveState();
+        renderPreview();
+      });
+
+      // Pro Modal plan selection & actions
+      const proModal = document.getElementById('proModal');
+      const closeProModal = () => {
+        proModal.classList.add('hidden');
+        document.getElementById('proModeToggle').checked = !!state.proMode;
+      };
+
+      document.getElementById('proModalCloseBtn').addEventListener('click', closeProModal);
+      document.getElementById('proModalBackdrop').addEventListener('click', closeProModal);
+      document.getElementById('proCancelBtn').addEventListener('click', closeProModal);
+
+      document.querySelectorAll('.pro-plan-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.pro-plan-card').forEach((c) => {
+            c.classList.remove('border-stone-900', 'bg-stone-50');
+            c.classList.add('border-stone-200', 'bg-white');
+          });
+          card.classList.remove('border-stone-200', 'bg-white');
+          card.classList.add('border-stone-900', 'bg-stone-50');
+        });
+      });
+
+      document.getElementById('proUpgradeConfirmBtn').addEventListener('click', () => {
+        state.proUnlocked = true;
+        state.proMode = true;
+        saveState();
+        document.getElementById('proModeToggle').checked = true;
+        proModal.classList.add('hidden');
+        renderPreview();
+      });
+
+      document.getElementById('logoUpload').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.studioLogo = ev.target.result;
+          saveState();
+          syncFormFromState();
+          renderPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('removeLogoBtn').addEventListener('click', () => {
+        state.studioLogo = '';
+        document.getElementById('logoUpload').value = '';
+        saveState();
+        syncFormFromState();
+        renderPreview();
+      });
+
+      document.getElementById('addItemBtn').addEventListener('click', () => {
+        state.items.push({ desc: '', qty: 1, price: 100 });
+        saveState();
+        renderItemsEditor();
+        renderPreview();
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        state = { ...getDefaultState(state.lang, state.region), view: 'editor' };
+        saveState();
+        applyTranslations();
+        syncFormFromState();
+        renderPreview();
+      });
+
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+      // Mobile Edit / Preview toggle
+      const mobileEditBtn = document.getElementById('mobileEditBtn');
+      const mobilePreviewBtn = document.getElementById('mobilePreviewBtn');
+      const editorPanel = document.getElementById('editorPanel');
+      const previewPanel = document.getElementById('previewPanel');
+
+      mobileEditBtn.addEventListener('click', () => {
+        editorPanel.classList.remove('hidden');
+        previewPanel.classList.add('hidden');
+        mobileEditBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-xs transition';
+        mobilePreviewBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-stone-600 transition';
+      });
+
+      mobilePreviewBtn.addEventListener('click', () => {
+        editorPanel.classList.add('hidden');
+        previewPanel.classList.remove('hidden');
+        previewPanel.classList.add('flex');
+        mobilePreviewBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-xs transition';
+        mobileEditBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-stone-600 transition';
+      });
+
+      applyTranslations();
+      syncFormFromState();
+      renderPreview();
+      setView('landing');
+    }
+
+    init();
+  </script>
+</body>
+</html>
